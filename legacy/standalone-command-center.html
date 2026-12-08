@@ -1,0 +1,3285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S/4HANA ABAP Remediation Command Center — Phase 1</title>
+<style>
+/* ============================================================
+   S/4HANA ABAP Remediation Command Center
+   Phase 1 · standalone client-side console
+   Design: technical dossier / migration control room
+   ============================================================ */
+:root{
+  --bg:#060a10;
+  --bg-2:#080d15;
+  --panel:#0b121b;
+  --panel-2:#0e1722;
+  --panel-3:#111c28;
+  --line:#18242f;
+  --line-2:#223140;
+  --line-3:#2c3e50;
+  --text:#e9eff7;
+  --muted:#94a5b9;
+  --dim:#647c92;
+  --mono:ui-monospace,"SFMono-Regular","Cascadia Mono","Roboto Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --blue:#4a9eff;
+  --blue-deep:#1f5fb8;
+  --green:#2fd39a;
+  --amber:#f2b544;
+  --red:#ff6470;
+  --violet:#b18cff;
+  --teal:#46d5c8;
+  --pink:#f472b6;
+  --slate:#33475c;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--sans);
+  font-size:14px;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+  min-height:100vh;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(96,140,180,.05) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(96,140,180,.05) 1px,transparent 1px);
+  background-size:52px 52px;
+  -webkit-mask-image:radial-gradient(ellipse 90% 60% at 18% 0%,#000 0%,transparent 72%);
+  mask-image:radial-gradient(ellipse 90% 60% at 18% 0%,#000 0%,transparent 72%);
+}
+body::after{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(900px 420px at 8% -10%,rgba(40,110,200,.16),transparent 65%),
+    radial-gradient(700px 500px at 100% 0%,rgba(70,213,200,.05),transparent 60%);
+}
+::selection{background:rgba(74,158,255,.3);color:#fff}
+a{color:var(--blue);text-decoration:none}
+button{font-family:inherit}
+h1,h2,h3,h4,p{margin:0}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+
+/* ---------- shell ---------- */
+.shell{position:relative;z-index:1;display:grid;grid-template-columns:218px minmax(0,1fr);min-height:100vh}
+
+/* ---------- rail ---------- */
+.rail{
+  position:sticky;top:0;height:100vh;align-self:start;
+  display:flex;flex-direction:column;
+  background:linear-gradient(180deg,#081019 0%,#060b12 100%);
+  border-right:1px solid var(--line);
+  padding:18px 14px 16px;
+}
+.brand{display:flex;align-items:center;gap:11px;padding:2px 4px 20px;border-bottom:1px solid var(--line)}
+.brand-mark{
+  width:36px;height:36px;flex:0 0 36px;position:relative;
+  display:grid;place-items:center;border:1px solid #2b4a68;background:#0a1622;
+  font:600 13px/1 var(--mono);color:#8fc4ff;letter-spacing:-.04em;
+  box-shadow:inset 0 0 18px rgba(74,158,255,.12);
+}
+.brand-mark::before,.brand-mark::after{content:"";position:absolute;background:#2b4a68}
+.brand-mark::before{left:-1px;top:-1px;width:7px;height:1px}
+.brand-mark::after{right:-1px;bottom:-1px;width:7px;height:1px}
+.brand-txt strong{display:block;font-size:12px;letter-spacing:.09em;text-transform:uppercase;font-weight:600}
+.brand-txt span{display:block;font:400 10px/1.5 var(--mono);color:var(--dim);letter-spacing:.04em}
+.rail-label{font:500 9.5px/1 var(--mono);letter-spacing:.18em;color:#4e6378;text-transform:uppercase;padding:22px 6px 9px}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav-btn{
+  display:flex;align-items:center;gap:11px;width:100%;height:38px;padding:0 10px;
+  background:transparent;border:1px solid transparent;border-radius:2px;color:#9fb0c4;
+  font-size:12.5px;font-weight:500;letter-spacing:.01em;cursor:pointer;text-align:left;
+  transition:background .14s,color .14s,border-color .14s;position:relative;
+}
+.nav-btn svg{width:15px;height:15px;flex:0 0 15px;opacity:.75}
+.nav-btn .idx{margin-left:auto;font:400 9.5px var(--mono);color:#41556a;letter-spacing:.06em}
+.nav-btn:hover{background:#0d1823;color:#dbe6f2}
+.nav-btn[aria-current="page"]{background:linear-gradient(90deg,rgba(74,158,255,.12),rgba(74,158,255,.02));border-color:#1d3a56;color:#eaf3ff}
+.nav-btn[aria-current="page"]::before{content:"";position:absolute;left:-1px;top:7px;bottom:7px;width:2px;background:var(--blue)}
+.nav-btn[aria-current="page"] svg{opacity:1}
+.nav-badge{margin-left:auto;min-width:18px;height:16px;padding:0 5px;display:grid;place-items:center;background:#17293a;border:1px solid #284057;color:#9fc0df;font:500 9.5px var(--mono)}
+.nav-btn[aria-current="page"] .nav-badge{background:#123a5e;border-color:#2a5c8a;color:#cfe8ff}
+.rail-foot{margin-top:auto;padding-top:16px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.phase-box{border:1px solid #1c2c3c;background:#0a1420;padding:9px 10px}
+.phase-box .k{display:flex;align-items:center;gap:6px;font:500 9px/1 var(--mono);letter-spacing:.14em;color:#7c93aa;text-transform:uppercase}
+.phase-box .v{margin-top:6px;font:400 10.5px/1.45 var(--mono);color:#5f7a93}
+.dot{width:5px;height:5px;border-radius:50%;background:var(--green);box-shadow:0 0 7px rgba(47,211,154,.6);display:inline-block}
+.rail-actions{display:flex;gap:6px}
+.rail-actions .btn{flex:1;justify-content:center;height:28px;font-size:10.5px}
+
+/* ---------- topbar ---------- */
+.main{min-width:0;display:flex;flex-direction:column}
+.topbar{
+  position:sticky;top:0;z-index:20;height:52px;
+  display:flex;align-items:center;gap:16px;padding:0 26px;
+  background:rgba(6,10,16,.86);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);
+}
+.crumbs{display:flex;align-items:center;gap:8px;font:400 10.5px/1 var(--mono);letter-spacing:.09em;text-transform:uppercase;color:#5f7488}
+.crumbs b{color:#a9bdd2;font-weight:500}
+.crumbs i{font-style:normal;color:#33465a}
+.top-status{display:flex;align-items:center;gap:7px;margin-left:auto;font:400 10px/1 var(--mono);color:#7f94a9;letter-spacing:.05em;white-space:nowrap}
+.top-status .sep{width:1px;height:12px;background:var(--line-2);margin:0 4px}
+.top-status .live{display:inline-flex;align-items:center;gap:6px;color:#9fd8c2}
+.top-actions{display:flex;gap:7px;margin-left:14px}
+
+/* ---------- content ---------- */
+.content{padding:24px 26px 60px;max-width:1560px;width:100%;margin:0 auto}
+.view{display:none;animation:fade .28s ease}
+.view.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* ---------- page head ---------- */
+.page-head{display:flex;align-items:flex-end;gap:24px;flex-wrap:wrap;padding-bottom:20px}
+.docket{font:400 10px/1 var(--mono);letter-spacing:.13em;color:#5d768d;display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.docket span{display:inline-flex;align-items:center;gap:10px}
+.docket span+span::before{content:"";width:14px;height:1px;background:#2a3b4c}
+.docket b{color:#93a9bf;font-weight:500}
+.page-title{font-size:clamp(24px,2.6vw,33px);line-height:1.1;letter-spacing:-.025em;font-weight:620;color:#f4f8fc}
+.page-title em{font-style:normal;color:#7fb6ef}
+.page-sub{margin-top:8px;color:var(--muted);font-size:13px;max-width:720px}
+.page-head-right{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.snapshot{text-align:right;font:400 10px/1.6 var(--mono);color:#5c7186;letter-spacing:.04em}
+.snapshot b{color:#a3b7cb;font-weight:500}
+
+/* ---------- buttons ---------- */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;height:32px;padding:0 12px;
+  border:1px solid var(--line-2);border-radius:2px;background:#0e1823;color:#d9e4ef;
+  font:500 12px/1 var(--sans);letter-spacing:.01em;cursor:pointer;white-space:nowrap;
+  transition:background .14s,border-color .14s,color .14s,transform .1s;
+}
+.btn:hover{background:#14202d;border-color:#31485e;color:#fff}
+.btn:active{transform:translateY(1px)}
+.btn:focus-visible,button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.btn svg{width:13px;height:13px;flex:0 0 13px}
+.btn.primary{background:var(--blue-deep);border-color:#3d82d6;color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 10px 24px -16px #000}
+.btn.primary:hover{background:#2a6fc9;border-color:#5a9ce6}
+.btn.approve{background:#0f3d31;border-color:#1f7a5e;color:#b9f4dd}
+.btn.approve:hover{background:#14503f;border-color:#2aa27c;color:#e4fff5}
+.btn.ghost{background:transparent;border-color:#243343;color:#a9bccf}
+.btn.ghost:hover{background:#0f1924;border-color:#33506a;color:#e5eff9}
+.btn.small{height:27px;padding:0 9px;font-size:11px;gap:6px}
+.btn.small svg{width:11px;height:11px;flex:0 0 11px}
+.btn.icon{width:32px;padding:0}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.btn.danger{color:#ffc2c7;border-color:#4a2229;background:#1c0f13}
+.btn.danger:hover{background:#2a1419;border-color:#6d2f39}
+
+/* ---------- panels ---------- */
+.panel{
+  background:linear-gradient(180deg,rgba(14,23,34,.92),rgba(9,15,23,.92));
+  border:1px solid var(--line);border-radius:3px;position:relative;
+  box-shadow:0 1px 0 rgba(255,255,255,.03) inset,0 24px 60px -40px #000;
+}
+.panel.ticked::before,.panel.ticked::after{content:"";position:absolute;width:9px;height:9px;pointer-events:none}
+.panel.ticked::before{left:-1px;top:-1px;border-left:1px solid #3a5672;border-top:1px solid #3a5672}
+.panel.ticked::after{right:-1px;bottom:-1px;border-right:1px solid #3a5672;border-bottom:1px solid #3a5672}
+.panel-head{display:flex;align-items:center;gap:12px;padding:13px 16px;border-bottom:1px solid var(--line);min-height:48px}
+.panel-head .t{display:flex;align-items:baseline;gap:10px;min-width:0}
+.panel-title{font-size:12.5px;font-weight:600;letter-spacing:.01em;color:#dce7f2}
+.panel-note{font:400 10px/1 var(--mono);color:#5f7489;letter-spacing:.04em;white-space:nowrap}
+.panel-actions{margin-left:auto;display:flex;align-items:center;gap:7px}
+.panel-body{padding:16px}
+.panel-body.tight{padding:0}
+.eyebrow{font:500 9.5px/1 var(--mono);letter-spacing:.17em;text-transform:uppercase;color:#6a8095}
+
+/* ---------- header metrics / pipeline ---------- */
+.pipeline{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border:1px solid var(--line);border-radius:3px;overflow:hidden;background:#090f17;margin-bottom:16px}
+.pipe-cell{position:relative;padding:12px 14px 13px;border-right:1px solid var(--line);min-width:0}
+.pipe-cell:last-child{border-right:0}
+.pipe-cell .n{position:absolute;right:9px;top:8px;font:400 9px/1 var(--mono);color:#35485b}
+.pipe-lab{display:flex;align-items:center;gap:6px;font:500 9.5px/1 var(--mono);letter-spacing:.13em;text-transform:uppercase;color:#73899e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pipe-val{margin-top:7px;display:flex;align-items:baseline;gap:7px}
+.pipe-val b{font:500 22px/1 var(--mono);letter-spacing:-.03em;color:#edf4fb}
+.pipe-val span{font:400 9.5px/1 var(--mono);color:#5d7388}
+.pipe-bar{height:2px;background:#16222e;margin-top:10px;overflow:hidden}
+.pipe-bar i{display:block;height:100%;background:var(--blue);width:0;transition:width .6s cubic-bezier(.2,.7,.2,1)}
+.pipe-cell.done .pipe-bar i{background:var(--green)}
+.pipe-cell.warn .pipe-bar i{background:var(--amber)}
+.pipe-cell .stage-mark{position:absolute;left:0;top:0;bottom:0;width:2px;background:transparent}
+.pipe-cell.done .stage-mark{background:rgba(47,211,154,.55)}
+.pipe-cell.warn .stage-mark{background:rgba(242,181,68,.6)}
+
+/* ---------- KPI cards ---------- */
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.kpi{
+  position:relative;background:linear-gradient(180deg,#0e1722,#0a111a);
+  border:1px solid var(--line);border-radius:3px;padding:13px 13px 11px;min-width:0;
+  transition:border-color .15s,transform .15s;
+}
+.kpi:hover{border-color:#284056;transform:translateY(-1px)}
+.kpi::after{content:"";position:absolute;left:13px;right:13px;top:0;height:1px;background:linear-gradient(90deg,rgba(74,158,255,.55),transparent 65%)}
+.kpi.warn::after{background:linear-gradient(90deg,rgba(255,100,112,.6),transparent 65%)}
+.kpi.ok::after{background:linear-gradient(90deg,rgba(47,211,154,.55),transparent 65%)}
+.kpi-top{display:flex;align-items:flex-start;gap:6px}
+.kpi-lab{font:500 9px/1.35 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:#7b90a5;min-height:24px}
+.kpi-tag{margin-left:auto;font:400 8.5px/1 var(--mono);color:#536b80;border:1px solid #1d2b38;padding:3px 4px;letter-spacing:.05em;white-space:nowrap}
+.kpi-val{display:flex;align-items:baseline;gap:5px;margin-top:6px}
+.kpi-val b{font:500 30px/1 var(--mono);letter-spacing:-.045em;color:#f2f7fd;font-variant-numeric:tabular-nums}
+.kpi-val small{font:400 12px/1 var(--mono);color:#7f94a9}
+.kpi-sub{margin-top:5px;font:400 10px/1.45 var(--mono);color:#7c91a5;letter-spacing:.01em;min-height:28px;line-height:1.4}
+.kpi-sub b{color:#a7bbd0;font-weight:500}
+.kpi-foot{margin-top:10px;height:22px;display:flex;align-items:flex-end;gap:3px}
+.mini-seg{display:flex;height:4px;width:100%;overflow:hidden;background:#14202c;margin-top:12px}
+.mini-seg i{display:block;height:100%}
+.pri-chips{display:flex;gap:4px;margin-top:9px}
+.pri-chip{flex:1;min-width:0;border:1px solid #22303e;padding:4px 5px;display:flex;flex-direction:column;gap:2px;background:#0b141e}
+.pri-chip span{font:400 8px/1 var(--mono);color:#6c8297;letter-spacing:.06em}
+.pri-chip b{font:500 11px/1 var(--mono);color:#dbe8f5}
+.pri-chip.p1{border-color:#4a232b}.pri-chip.p1 b{color:#ff9aa2}
+.pri-chip.p2{border-color:#3e3320}.pri-chip.p2 b{color:#f5c876}
+.pri-chip.p3{border-color:#243447}.pri-chip.p3 b{color:#9fc3e4}
+.mini-bars{display:flex;align-items:flex-end;gap:3px;height:22px;width:100%}
+.mini-bars i{flex:1;background:#1c3a55;display:block;min-height:2px}
+.mini-bars i.hot{background:#2b6b9f}
+.kpi-dots{display:flex;gap:5px;align-items:center;margin-top:10px}
+.sev-dot{width:6px;height:6px;border-radius:50%;display:inline-block}
+
+/* ---------- dashboard grid ---------- */
+.dash-grid{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(290px,1fr);gap:12px;align-items:start;margin-bottom:12px}
+.side-stack{display:flex;flex-direction:column;gap:12px;min-width:0}
+
+/* ---------- module tracker ---------- */
+.legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:5px;font:400 9.5px/1 var(--mono);color:#7e93a8;letter-spacing:.03em}
+.legend i{width:7px;height:7px;display:inline-block}
+.modlist{padding:6px 0 2px}
+.modrow{
+  display:grid;grid-template-columns:44px 116px minmax(80px,1fr) 46px 54px;align-items:center;gap:10px;
+  width:100%;padding:7px 16px;background:transparent;border:0;border-left:2px solid transparent;
+  cursor:pointer;text-align:left;color:inherit;transition:background .12s,border-color .12s;
+}
+.modrow:hover{background:#0d1721}
+.modrow.on{background:#0c1a27;border-left-color:var(--blue)}
+.modcode{font:500 9.5px/1 var(--mono);letter-spacing:.08em;color:#9db2c6;border:1px solid #243646;padding:4px 0;text-align:center;background:#0c1620}
+.modname{font-size:11.5px;color:#a9bbcd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.modbar{height:9px;display:flex;background:#101b26;overflow:hidden;border:1px solid #16232f}
+.modbar i{display:block;height:100%;transition:width .5s ease}
+.modpct{font:500 12px/1 var(--mono);color:#dbe8f4;text-align:right;letter-spacing:-.02em}
+.modtot{font:400 10px/1 var(--mono);color:#5f758a;text-align:right}
+.modrow.on .modname{color:#e7f2fd}
+.modrow .focus-hint{display:none}
+.modrow:focus-visible{outline-offset:-2px}
+
+/* ---------- tables ---------- */
+.table-wrap{width:100%;overflow:auto}
+table.tbl{width:100%;border-collapse:collapse;font-size:12px}
+.tbl th{
+  text-align:left;font:500 9px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:#687f94;
+  padding:9px 10px;border-bottom:1px solid var(--line-2);background:#0a1119;white-space:nowrap;position:relative;
+}
+.tbl td{padding:9px 10px;border-bottom:1px solid #121d27;color:#c4d2e0;vertical-align:middle}
+.tbl tr:last-child td{border-bottom:0}
+.tbl tbody tr{transition:background .1s}
+.tbl tbody tr:hover{background:#0c1621}
+.tbl .num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:11.5px;color:#dbe7f3}
+.tbl .muted{color:#697f93}
+.tbl .obj{font-family:var(--mono);font-size:11px;color:#b9cde0;letter-spacing:-.01em}
+.tbl-fixed{table-layout:fixed}
+.tbl-fixed .obj{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tbl-fixed .sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tbl th.num{text-align:right}
+.tbl .center{text-align:center}
+.tbl-compact td{padding:7px 10px}
+.tbl-compact th{padding:8px 10px}
+.pct-cell{display:flex;align-items:center;gap:8px;min-width:92px}
+.pct-rail{flex:1;height:4px;background:#15212d;min-width:38px;overflow:hidden}
+.pct-rail i{display:block;height:100%;background:linear-gradient(90deg,#2a7f66,#2fd39a)}
+.pct-cell b{font:500 10.5px/1 var(--mono);color:#a9c8bd;width:31px;text-align:right}
+
+/* ---------- severity / status ---------- */
+.sev{display:inline-flex;align-items:center;gap:5px;height:19px;padding:0 6px;border:1px solid;font:500 8.5px/1 var(--mono);letter-spacing:.09em;text-transform:uppercase;white-space:nowrap}
+.sev::before{content:"";width:4px;height:4px;background:currentColor;border-radius:50%}
+.sev.critical{color:#ff9aa2;border-color:#52262e;background:rgba(255,100,112,.07)}
+.sev.high{color:#f5c876;border-color:#4a3b20;background:rgba(242,181,68,.07)}
+.sev.medium{color:#93c6ee;border-color:#284157;background:rgba(74,158,255,.06)}
+.sev.low{color:#8aa0b4;border-color:#26343f;background:rgba(147,166,184,.04)}
+.st{display:inline-flex;align-items:center;gap:6px;font:400 10px/1 var(--mono);color:#9db1c4;letter-spacing:.02em;white-space:nowrap}
+.st i{width:5px;height:5px;border-radius:50%;background:#66798c;display:inline-block}
+.st.open i{background:var(--red);box-shadow:0 0 6px rgba(255,100,112,.5)}
+.st.mitigating i{background:var(--amber);box-shadow:0 0 6px rgba(242,181,68,.4)}
+.st.resolved i{background:var(--green)}
+.st.resolved{color:#7fae9c}
+.status-btn{background:none;border:1px solid transparent;padding:3px 5px;border-radius:2px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.status-btn:hover{border-color:#2a3d50;background:#101b26}
+.owner{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.avatar{width:20px;height:20px;display:grid;place-items:center;background:#152332;border:1px solid #263b4f;font:500 8px/1 var(--mono);color:#9db8d2;letter-spacing:.03em}
+.owner span{font-size:11px;color:#a9bccd}
+
+/* ---------- filters / chips ---------- */
+.filterbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line);background:#09111a}
+.fgroup{display:flex;align-items:center;gap:4px}
+.fgroup .fl{font:400 8.5px/1 var(--mono);letter-spacing:.1em;color:#546b80;text-transform:uppercase;margin-right:3px}
+.chip{
+  height:23px;padding:0 8px;background:transparent;border:1px solid #1f2e3c;color:#8fa4b8;
+  font:400 10px/1 var(--mono);cursor:pointer;display:inline-flex;align-items:center;gap:5px;letter-spacing:.02em;border-radius:2px;
+}
+.chip:hover{border-color:#31485e;color:#d7e5f3;background:#0d1822}
+.chip.on{background:#132a3f;border-color:#2d5578;color:#d7ecff}
+.chip.on .c{color:#8fc4ff}
+.chip .c{color:#5b7287;font-size:9px}
+.chip .sev-dot{width:5px;height:5px}
+.filter-spacer{margin-left:auto}
+.select{
+  height:26px;background:#0c1620;border:1px solid #223343;color:#b7c9da;font:400 10.5px var(--mono);
+  padding:0 6px;border-radius:2px;letter-spacing:.01em;cursor:pointer;
+}
+.count-lab{font:400 9.5px/1 var(--mono);color:#5f768b;letter-spacing:.06em}
+
+/* ---------- impediment rows ---------- */
+.imp-title{font-size:12px;color:#dce8f3;font-weight:500;line-height:1.35}
+.imp-detail{font-size:10.5px;color:#71879b;margin-top:2px;line-height:1.45;max-width:520px}
+.imp-id{font:400 9px/1 var(--mono);color:#4d6478;letter-spacing:.05em}
+.toggle-mini{width:24px;height:14px;border:1px solid #2a3d4f;background:#0d1721;position:relative;display:inline-block;cursor:pointer;border-radius:8px;transition:.15s;flex:0 0 24px}
+.toggle-mini::after{content:"";position:absolute;top:2px;left:2px;width:8px;height:8px;background:#64798d;border-radius:50%;transition:.15s}
+.toggle-mini.on{background:#123c31;border-color:#1f6f58}
+.toggle-mini.on::after{left:12px;background:var(--green)}
+
+/* ---------- readiness ring ---------- */
+.ring-wrap{display:flex;align-items:center;gap:16px;padding:2px 0 0}
+.ring{position:relative;width:118px;height:118px;flex:0 0 118px}
+.ring svg{transform:rotate(-90deg);overflow:visible}
+.ring .ring-bg{fill:none;stroke:#15222e;stroke-width:9}
+.ring .ring-fg{fill:none;stroke:var(--blue);stroke-width:9;stroke-linecap:butt;transition:stroke-dashoffset 1s cubic-bezier(.2,.7,.2,1)}
+.ring-mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.ring-mid b{font:500 25px/1 var(--mono);letter-spacing:-.05em;color:#f2f8ff}
+.ring-mid span{font:400 8.5px/1.4 var(--mono);color:#6d8296;letter-spacing:.08em;text-transform:uppercase;margin-top:3px}
+.ring-stats{flex:1;min-width:0;display:flex;flex-direction:column;gap:9px}
+.rstat{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding-bottom:8px;border-bottom:1px solid #131f2a}
+.rstat:last-child{border-bottom:0;padding-bottom:0}
+.rstat span{font:400 10px/1.2 var(--mono);color:#71869a;letter-spacing:.02em}
+.rstat b{font:500 14px/1 var(--mono);color:#dfeaf5}
+.rstat b.g{color:var(--green)}
+
+/* ---------- top findings ---------- */
+.find-item{padding:9px 16px;border-bottom:1px solid #121d27}
+.find-item:last-child{border-bottom:0}
+.find-top{display:flex;align-items:baseline;gap:8px}
+.find-name{font-size:11.5px;color:#c6d6e5;line-height:1.35;flex:1;min-width:0}
+.find-count{font:500 10.5px/1 var(--mono);color:#9db3c8}
+.find-meta{display:flex;align-items:center;gap:7px;margin-top:4px}
+.find-ref{font:400 9px/1 var(--mono);color:#536b80;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.find-bar{height:2px;background:#131f2a;margin-top:7px}
+.find-bar i{display:block;height:100%;background:#2b5d86}
+
+/* ---------- import ---------- */
+.import-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.dropzone{
+  border:1px dashed #264055;background:linear-gradient(180deg,#0a1420,#081019);
+  padding:20px 18px;min-height:196px;display:flex;flex-direction:column;position:relative;
+  transition:border-color .15s,background .15s;border-radius:2px;
+}
+.dropzone.hot{border-color:var(--blue);background:#0b1a29}
+.dropzone.has{border-style:solid;border-color:#22405a}
+.dz-icon{width:30px;height:30px;display:grid;place-items:center;border:1px solid #29445b;background:#0b1824;margin-bottom:12px}
+.dz-icon svg{width:15px;height:15px;stroke:#7fb6e8}
+.dz-title{font-size:13.5px;font-weight:600;color:#e3eef8;letter-spacing:-.01em}
+.dz-sub{font-size:11.5px;color:#7e94a9;margin-top:5px;line-height:1.5;max-width:430px}
+.dz-sub code,.mono-code{font:400 10px var(--mono);background:#101d2a;border:1px solid #223343;padding:1px 4px;color:#a9c4dc}
+.dz-actions{margin-top:auto;padding-top:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dz-hint{font:400 9.5px/1.5 var(--mono);color:#546b80;letter-spacing:.02em}
+.dz-status{margin-top:8px;font:400 10px/1.45 var(--mono);color:#87a9c2}
+.file-pill{display:inline-flex;align-items:center;gap:6px;border:1px solid #243a4d;background:#0d1a26;padding:3px 7px;font:400 10px/1 var(--mono);color:#a8c2d8;max-width:100%}
+.file-pill b{font-weight:500;color:#d9e9f6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
+.schema{display:grid;grid-template-columns:repeat(2,1fr);gap:5px 14px;margin-top:14px}
+.schema div{display:flex;gap:7px;font:400 9.5px/1.6 var(--mono);color:#6c8297}
+.schema b{color:#9fb6ca;font-weight:400;min-width:82px}
+.import-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin-bottom:12px}
+.isum{background:#0a121b;padding:11px 14px}
+.isum span{font:500 8.5px/1 var(--mono);letter-spacing:.12em;color:#677e93;text-transform:uppercase}
+.isum b{display:block;margin-top:6px;font:500 18px/1 var(--mono);color:#e3eef8;letter-spacing:-.03em}
+.isum b small{font:400 9px/1 var(--mono);color:#62788c;letter-spacing:0}
+.isum b.g{color:var(--green)}
+
+/* ---------- workbench ---------- */
+.wb{display:grid;grid-template-columns:222px minmax(0,1fr);gap:12px;align-items:start}
+.filerail{position:sticky;top:66px}
+.filerail .panel-body{padding:7px}
+.filetree-lab{font:500 8.5px/1 var(--mono);letter-spacing:.12em;color:#566d82;text-transform:uppercase;padding:10px 8px 6px}
+.filebtn{
+  display:flex;align-items:flex-start;gap:8px;width:100%;padding:8px;background:transparent;border:1px solid transparent;
+  color:#9eb2c6;text-align:left;cursor:pointer;border-radius:2px;margin-bottom:1px;
+}
+.filebtn:hover{background:#0e1a25;border-color:#1d2d3c}
+.filebtn.on{background:#0d1e2c;border-color:#24445f;color:#e4f1fc}
+.filebtn .fic{width:14px;height:14px;flex:0 0 14px;margin-top:1px;stroke:#6d8ba5}
+.filebtn.on .fic{stroke:#8fc4ff}
+.filebtn .fmeta{min-width:0;flex:1}
+.filebtn .fname{display:block;font:400 10.5px/1.4 var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em}
+.filebtn .fsub{display:block;font:400 8.5px/1.4 var(--mono);color:#5b7287;margin-top:2px;letter-spacing:.02em}
+.filebtn .fdot{width:4px;height:4px;border-radius:50%;margin-top:5px;background:#3e5569;flex:0 0 4px}
+.filebtn.done .fdot{background:var(--green)}
+.filebtn .fstate{font:400 8px/1 var(--mono);color:#4f677c;margin-left:auto}
+
+.editors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;min-width:0}
+.ed{display:flex;flex-direction:column;min-width:0;min-height:452px}
+.ed-head{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);background:#0a121b;min-height:42px}
+.ed-title{font:400 11px/1 var(--mono);color:#c3d6e7;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ed-tag{font:400 8px/1 var(--mono);letter-spacing:.06em;color:#69809a;border:1px solid #223343;padding:3px 5px;text-transform:uppercase;white-space:nowrap}
+.ed-tag.ecc{color:#c9a878;border-color:#453720;background:rgba(242,181,68,.05)}
+.ed-tag.s4{color:#8fd4b9;border-color:#1d4538;background:rgba(47,211,154,.05)}
+.ed-meta{margin-left:auto;display:flex;gap:6px;align-items:center;font:400 8.5px/1 var(--mono);color:#5b7287;white-space:nowrap}
+.ed-body{position:relative;flex:1;min-height:380px;background:#060b11;display:flex;overflow:hidden;border-radius:0 0 3px 3px}
+.ed-gutter{
+  width:42px;flex:0 0 42px;padding:12px 0 24px;text-align:right;font:400 10px/20px var(--mono);
+  color:#374d61;background:#070d14;border-right:1px solid #111c26;overflow:hidden;user-select:none;white-space:pre;
+}
+.ed-gutter span{display:block;padding-right:9px}
+.ed-code{
+  flex:1;width:100%;resize:none;border:0;outline:0;background:transparent;color:#c9d8e6;
+  font:400 11.8px/20px var(--mono);padding:12px 14px 24px;tab-size:2;caret-color:var(--blue);
+  white-space:pre;overflow:auto;letter-spacing:-.01em;
+}
+.ed-code:focus{background:rgba(74,158,255,.015)}
+.codeview{flex:1;overflow:auto;padding:12px 0 24px;font:400 11.8px/20px var(--mono);white-space:pre;letter-spacing:-.01em}
+.cl{display:flex;min-height:20px}
+.cl .ln{width:42px;flex:0 0 42px;text-align:right;padding-right:9px;color:#374d61;user-select:none}
+.cl .lc{padding-right:14px;flex:1;white-space:pre;color:#c9d8e6}
+.cl.add{background:rgba(47,211,154,.075);box-shadow:inset 2px 0 0 rgba(47,211,154,.65)}
+.cl.add .lc{color:#c9f2e3}
+.cl.del{background:rgba(255,100,112,.06);box-shadow:inset 2px 0 0 rgba(255,100,112,.5)}
+.cl.del .lc{color:#a97b81;text-decoration:line-through;text-decoration-color:rgba(255,100,112,.5)}
+.cl.chg{background:rgba(242,181,68,.06);box-shadow:inset 2px 0 0 rgba(242,181,68,.45)}
+.cl.chg .lc{color:#e6d3ad}
+.codeview .placeholder{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;text-align:center;padding:30px;color:#637a8f;font-family:var(--sans)}
+.codeview .placeholder b{font-size:12.5px;color:#9fb5c9;font-weight:500}
+.codeview .placeholder span{font-size:11px;max-width:240px;line-height:1.5}
+.ph-glyph{width:34px;height:34px;border:1px solid #273d50;display:grid;place-items:center;color:#5f7d96;font:400 14px var(--mono);background:#0a1520}
+
+.wb-toolbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:12px;padding:9px 12px;border:1px solid var(--line);background:#0a1119;border-radius:3px}
+.wb-select{display:flex;align-items:center;gap:8px;min-width:0}
+.wb-select label{font:500 8.5px/1 var(--mono);letter-spacing:.12em;color:#60788d;text-transform:uppercase;white-space:nowrap}
+.wb-toolbar .spacer{margin-left:auto}
+.wb-note{font:400 9.5px/1.4 var(--mono);color:#5d7589;display:flex;align-items:center;gap:6px}
+.wb-note i{width:5px;height:5px;background:var(--amber);border-radius:50%;display:inline-block}
+
+.sim-overlay[hidden]{display:none!important}
+.sim-overlay{position:absolute;inset:0;background:rgba(5,9,14,.92);z-index:4;display:flex;flex-direction:column;justify-content:center;padding:26px;gap:10px;backdrop-filter:blur(2px)}
+.sim-title{font:500 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:#8fb6d8;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+.sim-step{display:flex;align-items:center;gap:9px;font:400 10.5px/1.4 var(--mono);color:#536b80;opacity:.5;transition:.2s}
+.sim-step.on{opacity:1;color:#cfe2f2}
+.sim-step.done{opacity:1;color:#8fd4b9}
+.sim-step .tick{width:11px;height:11px;border:1px solid currentColor;display:grid;place-items:center;font-size:7px;flex:0 0 11px}
+.sim-step.done .tick{background:rgba(47,211,154,.15);border-color:#2a7a62}
+.sim-bar{height:2px;background:#12202c;margin-top:6px;overflow:hidden}
+.sim-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2a6fc9,#4a9eff);transition:width .3s ease}
+
+.analysis{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr);gap:12px;margin-top:12px}
+.notes-list{padding:4px 0}
+.note-row{display:flex;gap:10px;padding:10px 16px;border-bottom:1px solid #121d27}
+.note-row:last-child{border-bottom:0}
+.note-ic{width:18px;height:18px;flex:0 0 18px;border:1px solid #284b3e;background:rgba(47,211,154,.08);color:#7fe0bf;display:grid;place-items:center;font:500 9px var(--mono);margin-top:1px}
+.note-ic.rev{border-color:#4a3b20;background:rgba(242,181,68,.07);color:#e9bd6b}
+.note-body{min-width:0;flex:1}
+.note-title{font-size:11.5px;color:#d3e1ee;line-height:1.35}
+.note-ref{font:400 9px/1.5 var(--mono);color:#5c7489;margin-top:3px;letter-spacing:.01em}
+.note-ref b{color:#8fa9c1;font-weight:400}
+.note-conf{display:flex;gap:5px;margin-top:5px;flex-wrap:wrap}
+.tag{font:400 8px/1 var(--mono);letter-spacing:.07em;text-transform:uppercase;border:1px solid #223343;padding:3px 5px;color:#7f96ab;background:#0c1620}
+.tag.g{color:#87cdb3;border-color:#1e4639}
+.tag.b{color:#9dc4e6;border-color:#254463}
+.tag.a{color:#e0bd7e;border-color:#463a24}
+.stat-rows{display:flex;flex-direction:column}
+.srow{display:flex;align-items:center;justify-content:space-between;padding:9px 16px;border-bottom:1px solid #121d27;gap:10px}
+.srow:last-child{border-bottom:0}
+.srow span{font:400 10px/1.35 var(--mono);color:#74899d}
+.srow b{font:500 13px/1 var(--mono);color:#dfeaf5}
+.srow b.g{color:var(--green)}
+.srow b.a{color:var(--amber)}
+
+/* ---------- export ---------- */
+.export-hero{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);gap:12px;margin-bottom:12px}
+.pkg-box{padding:18px 20px;display:flex;gap:18px;align-items:center}
+.pkg-glyph{width:62px;height:74px;border:1px solid #2b455e;background:#0a1723;position:relative;flex:0 0 62px;display:grid;place-items:center;color:#7fb6e8;font:400 18px var(--mono)}
+.pkg-glyph::before{content:"";position:absolute;right:-1px;top:-1px;width:16px;height:16px;background:#0d1c29;border-left:1px solid #2b455e;border-bottom:1px solid #2b455e}
+.pkg-glyph::after{content:"";position:absolute;left:8px;right:8px;bottom:11px;height:1px;background:#22384a;box-shadow:0 -5px 0 #22384a,0 -10px 0 #22384a}
+.pkg-txt{min-width:0;flex:1}
+.pkg-txt .eyebrow{margin-bottom:7px}
+.pkg-title{font-size:17px;font-weight:600;letter-spacing:-.015em;color:#eef6fd}
+.pkg-sub{font-size:11.5px;color:#8197ab;margin-top:4px;line-height:1.5}
+.pkg-actions{display:flex;gap:8px;margin-top:13px;flex-wrap:wrap}
+.pkg-meta{display:flex;gap:14px;margin-top:12px;flex-wrap:wrap}
+.pkg-meta span{font:400 9px/1 var(--mono);color:#5f768b;letter-spacing:.03em;display:flex;align-items:center;gap:5px}
+.pkg-meta b{color:#9fb6ca;font-weight:400}
+.appr-list{padding:0}
+.appr-row{display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid #121d27}
+.appr-row:last-child{border-bottom:0}
+.appr-row:hover{background:#0c1621}
+.appr-ic{width:24px;height:24px;flex:0 0 24px;display:grid;place-items:center;border:1px solid #1e4538;background:rgba(47,211,154,.06);color:#7fe0bf;font:400 8px var(--mono)}
+.appr-main{min-width:0;flex:1}
+.appr-name{font:400 10.5px/1.3 var(--mono);color:#c7d9ea;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.appr-meta{font:400 8.5px/1.3 var(--mono);color:#5f768b;margin-top:2px}
+.appr-row .btn{opacity:.6}
+.appr-row:hover .btn{opacity:1}
+.export-cols{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px;margin-bottom:12px;align-items:start}
+.report-card{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-bottom:1px solid #121d27}
+.report-card:last-child{border-bottom:0}
+.report-ic{width:30px;height:34px;border:1px solid #2a4053;background:#0a1621;flex:0 0 30px;display:grid;place-items:center;font:400 8px var(--mono);color:#8fb2cd;position:relative}
+.report-ic::after{content:"";position:absolute;right:4px;bottom:6px;left:4px;height:1px;background:#263c4e;box-shadow:0 -4px 0 #263c4e}
+.report-main{flex:1;min-width:0}
+.report-title{font-size:12px;color:#d6e3ef;font-weight:500}
+.report-sub{font-size:10.5px;color:#71879b;margin-top:3px;line-height:1.45}
+.report-main .btn{margin-top:9px}
+.import-steps{counter-reset:step;padding:2px 0}
+.import-steps li{list-style:none;display:flex;gap:10px;padding:9px 16px;border-bottom:1px solid #121d27;font-size:11.5px;color:#a6bacd;line-height:1.5}
+.import-steps li:last-child{border-bottom:0}
+.import-steps li::before{counter-increment:step;content:counter(step,decimal-leading-zero);font:500 8.5px/1.7 var(--mono);color:#67819a;flex:0 0 18px}
+.import-steps b{color:#d7e5f2;font-weight:500}
+
+
+/* ---------- next actions ---------- */
+.next-list{display:flex;flex-direction:column}
+.next-row{display:flex;align-items:center;gap:10px;width:100%;background:transparent;border:0;border-bottom:1px solid #121d27;padding:10px 16px;text-align:left;cursor:pointer;color:inherit;transition:background .12s}
+.next-row:last-child{border-bottom:0}
+.next-row:hover{background:#0c1722}
+.next-num{font:400 8.5px/1 var(--mono);color:#4e6579;width:15px;flex:0 0 15px;letter-spacing:.06em}
+.next-main{flex:1;min-width:0}
+.next-main b{display:block;font-size:11.5px;font-weight:500;color:#cfdeec;line-height:1.35}
+.next-main span{display:block;font:400 8.5px/1.4 var(--mono);color:#657c90;margin-top:2px;letter-spacing:.02em}
+.next-go{color:#527292;font-size:13px;flex:0 0 auto}
+.next-row:hover .next-go{color:var(--blue)}
+
+/* ---------- empty ---------- */
+.empty{padding:34px 20px;text-align:center;color:#6a8196}
+.empty b{display:block;font-size:13px;color:#a7bccf;margin-bottom:5px;font-weight:500}
+.empty span{font-size:11.5px}
+
+/* ---------- toast / modal ---------- */
+.toasts{position:fixed;right:20px;bottom:20px;z-index:80;display:flex;flex-direction:column;gap:8px;width:min(360px,calc(100vw - 40px))}
+.toast{
+  background:#0e1a26;border:1px solid #2a4257;border-left:2px solid var(--blue);
+  padding:10px 12px;box-shadow:0 18px 40px -18px #000;animation:slidein .25s ease;display:flex;gap:9px;align-items:flex-start;
+}
+.toast.ok{border-left-color:var(--green)}
+.toast.warn{border-left-color:var(--amber)}
+.toast.err{border-left-color:var(--red)}
+.toast .tic{font:500 10px/1.4 var(--mono);color:var(--blue);margin-top:1px}
+.toast.ok .tic{color:var(--green)}
+.toast.warn .tic{color:var(--amber)}
+.toast.err .tic{color:var(--red)}
+.toast .tbody{min-width:0}
+.toast b{display:block;font-size:11.5px;color:#e2eef9;font-weight:500;line-height:1.35}
+.toast span{display:block;font-size:10.5px;color:#8ea4b8;line-height:1.45;margin-top:2px}
+.toast .tx{margin-left:auto;background:none;border:0;color:#5f7488;cursor:pointer;font-size:13px;line-height:1;padding:2px}
+@keyframes slidein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.modal-back{position:fixed;inset:0;background:rgba(3,6,10,.72);z-index:90;display:none;align-items:center;justify-content:center;padding:24px;backdrop-filter:blur(3px)}
+.modal-back.on{display:flex}
+.modal{width:min(620px,100%);background:#0b1520;border:1px solid #2a4054;box-shadow:0 40px 100px -30px #000;max-height:82vh;display:flex;flex-direction:column}
+.modal-head{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.modal-title{font-size:14px;font-weight:600;color:#e8f2fb}
+.modal-close{margin-left:auto;background:none;border:1px solid transparent;color:#7d93a7;width:26px;height:26px;cursor:pointer;font-size:15px;line-height:1}
+.modal-close:hover{border-color:#2a3e50;color:#fff}
+.modal-body{padding:18px;overflow:auto;font-size:12px;color:#a9bccd;line-height:1.6}
+.modal-body p+p{margin-top:10px}
+.modal-foot{display:flex;gap:8px;justify-content:flex-end;padding:12px 18px;border-top:1px solid var(--line)}
+.modal pre{background:#070d13;border:1px solid #1c2b39;padding:12px;font:400 10.5px/1.6 var(--mono);color:#a9c2d8;overflow:auto;margin:10px 0 0;white-space:pre-wrap}
+.modal .m-label{font:500 8.5px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:#617a90;margin-bottom:6px}
+
+/* ---------- footer ---------- */
+.site-foot{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);display:flex;gap:16px;flex-wrap:wrap;align-items:center;font:400 9.5px/1.5 var(--mono);color:#526a7e;letter-spacing:.02em}
+.site-foot .r{margin-left:auto;display:flex;gap:14px;flex-wrap:wrap}
+
+/* ---------- responsive ---------- */
+@media(max-width:1320px){
+  .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .pipeline{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .pipe-cell:nth-child(3){border-right:0}
+  .pipe-cell:nth-child(-n+3){border-bottom:1px solid var(--line)}
+  .modrow{grid-template-columns:42px 100px minmax(70px,1fr) 42px 46px}
+}
+@media(max-width:1180px){
+  .dash-grid{grid-template-columns:minmax(0,1fr)}
+  .side-stack{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .analysis{grid-template-columns:minmax(0,1fr)}
+  .export-cols{grid-template-columns:minmax(0,1fr)}
+  .export-hero{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:1040px){
+  .wb{grid-template-columns:minmax(0,1fr)}
+  .filerail{position:static}
+  .filerail .panel-body{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:2px}
+  .filetree-lab{grid-column:1/-1}
+}
+@media(max-width:900px){
+  .shell{grid-template-columns:1fr}
+  .rail{position:static;height:auto;flex-direction:row;align-items:center;gap:10px;padding:10px 14px;border-right:0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .brand{border-bottom:0;padding:0 10px 0 0}
+  .brand-txt span{display:none}
+  .rail-label{display:none}
+  .nav{flex-direction:row;gap:4px;margin-left:auto;flex-wrap:wrap}
+  .nav-btn{width:auto;height:32px;padding:0 9px}
+  .nav-btn .idx,.nav-badge{display:none}
+  .rail-foot{display:none}
+  .topbar{padding:0 16px;height:46px}
+  .content{padding:18px 16px 50px}
+  .top-status .sep,.top-status .hide-sm{display:none}
+  .editors{grid-template-columns:minmax(0,1fr)}
+  .ed{min-height:340px}
+  .import-grid{grid-template-columns:minmax(0,1fr)}
+  .side-stack{grid-template-columns:minmax(0,1fr)}
+  .import-summary{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:640px){
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pipeline{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pipe-cell:nth-child(3){border-right:1px solid var(--line)}
+  .pipe-cell:nth-child(2n){border-right:0}
+  .pipe-cell:nth-child(-n+4){border-bottom:1px solid var(--line)}
+  .page-head-right{margin-left:0;width:100%;justify-content:flex-start}
+  .snapshot{text-align:left}
+  .modrow{grid-template-columns:40px minmax(0,1fr) 40px;grid-template-areas:"code name pct" "bar bar bar";row-gap:5px;padding:9px 12px}
+  .modcode{grid-area:code}.modname{grid-area:name}.modbar{grid-area:bar}.modpct{grid-area:pct}.modtot{display:none}
+  .topbar{flex-wrap:wrap;height:auto;padding:8px 12px;gap:8px}
+  .crumbs{display:none}
+  .top-status{margin-left:0}
+  .top-actions{margin-left:auto}
+  .pkg-box{flex-direction:column;align-items:flex-start}
+  .filterbar{padding:8px 10px}
+  .tbl th,.tbl td{padding:7px 7px}
+  .docket{gap:6px}
+  .docket span+span::before{width:7px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="rail">
+    <div class="brand">
+      <div class="brand-mark">S4</div>
+      <div class="brand-txt">
+        <strong>Remediation</strong>
+        <span>COMMAND CENTER · P1</span>
+      </div>
+    </div>
+
+    <div class="rail-label">Workspace</div>
+    <nav class="nav" aria-label="Primary">
+      <button class="nav-btn" data-go="dashboard" aria-current="page">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.5" y="1.5" width="5" height="5"/><rect x="9.5" y="1.5" width="5" height="3"/><rect x="1.5" y="9.5" width="5" height="5"/><rect x="9.5" y="7.5" width="5" height="7"/></svg>
+        Dashboard
+        <span class="idx">01</span>
+      </button>
+      <button class="nav-btn" data-go="import">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5"/><path d="M2 11.5v2h12v-2"/></svg>
+        Import center
+        <span class="idx">02</span>
+      </button>
+      <button class="nav-btn" data-go="workbench">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M5.5 4 2 8l3.5 4M10.5 4 14 8l-3.5 4"/><path d="M9 2.5 7 13.5"/></svg>
+        Workbench
+        <span class="nav-badge" id="navWbCount">3</span>
+      </button>
+      <button class="nav-btn" data-go="export">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 10V2M4.5 5.5 8 2l3.5 3.5"/><path d="M2 11.5v2h12v-2"/></svg>
+        Export center
+        <span class="nav-badge" id="navExpCount">0</span>
+      </button>
+    </nav>
+
+    <div class="rail-foot">
+      <div class="phase-box">
+        <div class="k"><span class="dot"></span> Phase 1 · standalone</div>
+        <div class="v">Client-side only. Manual ATC + source import, no RFC / OData connection.</div>
+      </div>
+      <div class="rail-actions">
+        <button class="btn ghost small" id="btnReset" title="Reset demo state">Reset</button>
+        <button class="btn ghost small" id="btnSampleRail" title="Reload sample dataset">Sample</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="crumbs">
+        <span>RISE / Custom code</span><i>/</i><b id="crumbView">Executive dashboard</b>
+      </div>
+      <div class="top-status">
+        <span class="live"><span class="dot"></span><span id="dataState">SAMPLE DATASET</span></span>
+        <span class="sep"></span>
+        <span class="hide-sm" id="clockState">WAVE 01 · 268 OBJECTS</span>
+        <span class="sep hide-sm"></span>
+        <span class="hide-sm">OFFLINE</span>
+      </div>
+      <div class="top-actions">
+        <button class="btn ghost small" data-go="import">Import</button>
+        <button class="btn primary small" data-go="workbench">Open workbench</button>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <!-- ==================== DASHBOARD ==================== -->
+      <section class="view active" id="view-dashboard">
+        <div class="page-head">
+          <div>
+            <div class="docket">
+              <span>CC-2026-0412</span>
+              <span>WAVE <b>01</b></span>
+              <span>SNAPSHOT <b id="snapTime">08 DEC 2026 · 15:01 IST</b></span>
+              <span>RELEASE <b>S/4HANA 2023 FPS02</b></span>
+            </div>
+            <h1 class="page-title">Custom code <em>remediation</em> control</h1>
+            <p class="page-sub">ECC to S/4HANA RISE conversion · Z/Y namespace inventory, ATC triage and Clean Core remediation tracking. All data is imported and exported manually.</p>
+          </div>
+          <div class="page-head-right">
+            <div class="snapshot">DATASET <b id="dsName">ZCC_DEMO_W1</b><br>MODE <b>MANUAL IMPORT / EXPORT</b></div>
+            <button class="btn ghost" id="btnSample" title="Reload the built-in demonstration dataset">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M13 8a5 5 0 1 1-1.6-3.7"/><path d="M13 2v3h-3"/></svg>
+              Load sample data
+            </button>
+            <button class="btn primary" data-go="import">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5"/><path d="M2 11.5v2h12v-2"/></svg>
+              Import ATC export
+            </button>
+          </div>
+        </div>
+
+        <div class="pipeline" id="pipeline" aria-label="Migration pipeline"></div>
+
+        <div class="kpis" id="kpis"></div>
+
+        <div class="dash-grid">
+          <section class="panel ticked" aria-labelledby="modTitle">
+            <div class="panel-head">
+              <div class="t">
+                <h2 class="panel-title" id="modTitle">Module progress</h2>
+                <span class="panel-note">8 APPLICATION AREAS</span>
+              </div>
+              <div class="panel-actions">
+                <div class="legend" aria-label="Status legend">
+                  <span><i style="background:#4a9eff"></i>Ready</span>
+                  <span><i style="background:#2fd39a"></i>Remediated</span>
+                  <span><i style="background:#f2b544"></i>In progress</span>
+                  <span><i style="background:#ff6470"></i>Blocked</span>
+                  <span><i style="background:#33475c"></i>Not started</span>
+                </div>
+              </div>
+            </div>
+            <div class="modlist" id="modRows"></div>
+            <div class="panel-head" style="border-top:1px solid var(--line);border-bottom:1px solid var(--line);min-height:34px;padding:8px 16px">
+              <div class="t"><span class="eyebrow">Breakdown</span></div>
+              <div class="panel-actions"><span class="count-lab" id="modFocusLabel">All modules · click a bar to focus</span></div>
+            </div>
+            <div class="table-wrap">
+              <table class="tbl tbl-compact" id="modTable">
+                <thead><tr>
+                  <th scope="col">Module</th>
+                  <th scope="col" class="num">Objects</th>
+                  <th scope="col" class="num">Ready</th>
+                  <th scope="col" class="num">Remediated</th>
+                  <th scope="col" class="num">In prog.</th>
+                  <th scope="col" class="num">Blocked</th>
+                  <th scope="col" class="num">Not started</th>
+                  <th scope="col">Completion</th>
+                </tr></thead>
+                <tbody id="modTableBody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <div class="side-stack">
+            <section class="panel" aria-labelledby="readyTitle">
+              <div class="panel-head">
+                <div class="t"><h2 class="panel-title" id="readyTitle">Export readiness</h2></div>
+                <div class="panel-actions"><span class="panel-note" id="readyNote">LIVE</span></div>
+              </div>
+              <div class="panel-body">
+                <div class="ring-wrap">
+                  <div class="ring">
+                    <svg width="118" height="118" viewBox="0 0 118 118" aria-hidden="true">
+                      <circle class="ring-bg" cx="59" cy="59" r="50"></circle>
+                      <circle class="ring-fg" id="ringFg" cx="59" cy="59" r="50" stroke-dasharray="314.16" stroke-dashoffset="314.16"></circle>
+                    </svg>
+                    <div class="ring-mid"><b id="ringPct">0%</b><span>Scope ready</span></div>
+                  </div>
+                  <div class="ring-stats">
+                    <div class="rstat"><span>Approved artifacts</span><b class="g" id="rsApproved">0</b></div>
+                    <div class="rstat"><span>In review queue</span><b id="rsReview">118</b></div>
+                    <div class="rstat"><span>Blocked objects</span><b id="rsBlocked">25</b></div>
+                    <div class="rstat"><span>Est. effort saved</span><b id="rsHours">0 h</b></div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="panel" aria-labelledby="topFindTitle">
+              <div class="panel-head">
+                <div class="t"><h2 class="panel-title" id="topFindTitle">Top simplification items</h2></div>
+                <div class="panel-actions"><span class="panel-note">BY FINDINGS</span></div>
+              </div>
+              <div id="topFindings"></div>
+            </section>
+
+            <section class="panel" aria-labelledby="nextTitle">
+              <div class="panel-head">
+                <div class="t"><h2 class="panel-title" id="nextTitle">Next actions</h2></div>
+                <div class="panel-actions"><span class="panel-note">PRIORITISED</span></div>
+              </div>
+              <div class="next-list" id="nextActions"></div>
+            </section>
+          </div>
+        </div>
+
+        <section class="panel" aria-labelledby="impTitle">
+          <div class="panel-head">
+            <div class="t">
+              <h2 class="panel-title" id="impTitle">Impediment &amp; risk register</h2>
+              <span class="panel-note" id="impNote">OPEN BLOCKERS</span>
+            </div>
+            <div class="panel-actions">
+              <button class="btn ghost small" id="btnImpCsvTop">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5"/><path d="M2 11.5v2h12v-2"/></svg>
+                Export blockers
+              </button>
+            </div>
+          </div>
+          <div class="filterbar" id="impFilters">
+            <div class="fgroup" role="group" aria-label="Severity filter">
+              <span class="fl">Severity</span>
+              <button class="chip on" data-sev="all">All</button>
+              <button class="chip" data-sev="critical"><span class="sev-dot" style="background:#ff6470"></span>Critical</button>
+              <button class="chip" data-sev="high"><span class="sev-dot" style="background:#f2b544"></span>High</button>
+              <button class="chip" data-sev="medium"><span class="sev-dot" style="background:#4a9eff"></span>Medium</button>
+            </div>
+            <div class="fgroup" role="group" aria-label="Status filter" style="margin-left:6px">
+              <span class="fl">Status</span>
+              <button class="chip on" data-ist="all">All</button>
+              <button class="chip" data-ist="open">Open</button>
+              <button class="chip" data-ist="mitigating">Mitigating</button>
+              <button class="chip" data-ist="resolved">Resolved</button>
+            </div>
+            <select class="select" id="impModule" aria-label="Filter impediments by module"></select>
+            <span class="filter-spacer"></span>
+            <span class="count-lab" id="impCount">0 ITEMS</span>
+          </div>
+          <div class="table-wrap">
+            <table class="tbl" id="impTable">
+              <thead><tr>
+                <th scope="col" style="width:88px">Severity</th>
+                <th scope="col">Impediment</th>
+                <th scope="col" style="width:96px">Module</th>
+                <th scope="col" style="width:150px">Owner</th>
+                <th scope="col" style="width:126px">Status</th>
+                <th scope="col" style="width:74px"></th>
+              </tr></thead>
+              <tbody id="impBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <!-- ==================== IMPORT ==================== -->
+      <section class="view" id="view-import">
+        <div class="page-head">
+          <div>
+            <div class="docket"><span>IMPORT CENTER</span><span>MANUAL INGEST</span><span>NO SYSTEM CONNECTION</span></div>
+            <h1 class="page-title">Bring in ATC findings <em>and</em> legacy source</h1>
+            <p class="page-sub">Upload the ATC export from your ECC system and the custom code you want to remediate. Files are parsed in this browser tab and never leave the device.</p>
+          </div>
+          <div class="page-head-right">
+            <button class="btn ghost" id="btnTemplate">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5"/><path d="M2 11.5v2h12v-2"/></svg>
+              Download ATC template
+            </button>
+            <button class="btn primary" id="btnSampleImport">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 2h7l3 3v9H3z"/><path d="M6 7h4M6 10h4"/></svg>
+              Load sample S/4HANA data
+            </button>
+          </div>
+        </div>
+
+        <div class="import-grid">
+          <div class="dropzone" id="dzAtc" data-kind="atc" tabindex="0" role="button" aria-label="Upload ATC findings CSV or Excel">
+            <div class="dz-icon">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 2h7l3 3v9H3z"/><path d="M6 7h4M6 10h4"/></svg>
+            </div>
+            <div class="dz-title">ATC findings export</div>
+            <div class="dz-sub">Drop a CSV or XLSX file, or browse. Column headers are matched automatically — object, module, check, priority and simplification reference.</div>
+            <div class="schema" aria-hidden="true">
+              <div><b>Object</b> ZFI_AP_AGING</div>
+              <div><b>Module</b> FI</div>
+              <div><b>Finding</b> KONV access</div>
+              <div><b>Priority</b> 1</div>
+              <div><b>SI / Note</b> 2267308</div>
+              <div><b>Line</b> 142</div>
+            </div>
+            <div class="dz-actions">
+              <button class="btn small" id="btnAtcBrowse">Choose file</button>
+              <span class="dz-hint">CSV · XLSX · up to 5,000 rows</span>
+              <input type="file" id="atcInput" accept=".csv,.xlsx,.txt" hidden>
+            </div>
+            <div class="dz-status" id="atcStatus"></div>
+          </div>
+
+          <div class="dropzone" id="dzSrc" data-kind="src" tabindex="0" role="button" aria-label="Upload legacy ABAP source files">
+            <div class="dz-icon">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M5.5 4 2 8l3.5 4M10.5 4 14 8l-3.5 4"/><path d="M9 2.5 7 13.5"/></svg>
+            </div>
+            <div class="dz-title">Legacy ECC ABAP source</div>
+            <div class="dz-sub">Drop <code>.abap</code>, <code>.txt</code>, or a <code>.zip</code> abapGit export. Each program is added to the workbench file rail.</div>
+            <div class="schema" aria-hidden="true">
+              <div><b>Accepted</b> .abap / .txt</div>
+              <div><b>Archive</b> .zip (abapGit)</div>
+              <div><b>Encoding</b> UTF-8 / Latin-1</div>
+              <div><b>Limit</b> 40 files / 2 MB each</div>
+            </div>
+            <div class="dz-actions">
+              <button class="btn small" id="btnSrcBrowse">Choose files</button>
+              <span class="dz-hint">Nothing is uploaded to a server</span>
+              <input type="file" id="srcInput" accept=".abap,.txt,.zip" multiple hidden>
+            </div>
+            <div class="dz-status" id="srcStatus"></div>
+          </div>
+        </div>
+
+        <div class="import-summary" id="importSummary">
+          <div class="isum"><span>Findings parsed</span><b id="imFindings">0</b></div>
+          <div class="isum"><span>Objects with findings</span><b id="imObjects">0</b></div>
+          <div class="isum"><span>Modules detected</span><b id="imModules">0</b></div>
+          <div class="isum"><span>Auto-fix candidates</span><b class="g" id="imAuto">0 <small>findings</small></b></div>
+        </div>
+
+        <div class="dash-grid">
+          <section class="panel" aria-labelledby="findTitle">
+            <div class="panel-head">
+              <div class="t">
+                <h2 class="panel-title" id="findTitle">Findings register</h2>
+                <span class="panel-note" id="findNote">ALL SOURCES</span>
+              </div>
+              <div class="panel-actions">
+                <input class="select" id="findSearch" type="search" placeholder="Search object or check…" style="width:172px;height:26px" aria-label="Search findings">
+                <select class="select" id="findPriority" aria-label="Filter findings by priority">
+                  <option value="all">P · all</option>
+                  <option value="1">P1</option>
+                  <option value="2">P2</option>
+                  <option value="3">P3</option>
+                </select>
+                <select class="select" id="findModule" aria-label="Filter findings by module"></select>
+              </div>
+            </div>
+            <div class="table-wrap" style="max-height:430px">
+              <table class="tbl tbl-compact tbl-fixed">
+                <thead><tr>
+                  <th scope="col" style="width:31%">Object</th>
+                  <th scope="col" style="width:52px">Module</th>
+                  <th scope="col">Finding / simplification item</th>
+                  <th scope="col" style="width:42px" class="center">P</th>
+                  <th scope="col" style="width:72px">Source</th>
+                </tr></thead>
+                <tbody id="findingsBody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <div class="side-stack">
+            <section class="panel">
+              <div class="panel-head">
+                <div class="t"><h2 class="panel-title">Imported source files</h2></div>
+                <div class="panel-actions"><span class="count-lab" id="srcCount">0 FILES</span></div>
+              </div>
+              <div id="srcFilesList" class="panel-body" style="padding:6px">
+                <div class="empty" style="padding:18px 10px"><b>No source imported</b><span>The workbench already carries 3 sample ECC programs.</span></div>
+              </div>
+            </section>
+            <section class="panel">
+              <div class="panel-head"><div class="t"><h2 class="panel-title">What the sample sets up</h2></div></div>
+              <div class="panel-body" style="padding:13px 16px;font-size:11.5px;color:#8fa5b9;line-height:1.7">
+                <p><b style="color:#d3e2ef;font-weight:500" id="dsObjects">—</b> across <b style="color:#d3e2ef;font-weight:500" id="dsModules">—</b>, <b style="color:#d3e2ef;font-weight:500" id="dsFindings">—</b> with a P1/P2/P3 mix, <b style="color:#d3e2ef;font-weight:500" id="dsImps">—</b> and <b style="color:#d3e2ef;font-weight:500" id="dsFiles">—</b> in-flight code files.</p>
+                <p style="margin-top:8px">Reloading the sample discards imported files and approvals made in this browser.</p>
+                <button class="btn ghost small" id="btnSampleImport2" style="margin-top:11px">Reload sample dataset</button>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== WORKBENCH ==================== -->
+      <section class="view" id="view-workbench">
+        <div class="page-head">
+          <div>
+            <div class="docket"><span>REMEDIATION WORKBENCH</span><span>RULE PACK 2023_FPS02</span><span>HUMAN APPROVAL REQUIRED</span></div>
+            <h1 class="page-title">AI-assisted ABAP <em>remediation</em></h1>
+            <p class="page-sub">Transform legacy ECC statements into S/4HANA and Clean Core compliant ABAP, review the diff against the simplification reference, then approve the artifact for manual export.</p>
+          </div>
+          <div class="page-head-right">
+            <div class="snapshot">ENGINE <b>LOCAL RULE SIMULATION</b><br>NO CODE LEAVES BROWSER</div>
+          </div>
+        </div>
+
+        <div class="wb">
+          <aside class="filerail">
+            <section class="panel">
+              <div class="panel-head" style="min-height:40px;padding:10px 12px">
+                <div class="t"><span class="eyebrow">Source artifacts</span></div>
+                <div class="panel-actions"><span class="count-lab" id="railCount">3</span></div>
+              </div>
+              <div class="panel-body" id="fileRail"></div>
+            </section>
+          </aside>
+
+          <div style="min-width:0">
+            <div class="wb-toolbar">
+              <div class="wb-select">
+                <label for="fileSelect">Active file</label>
+                <select class="select" id="fileSelect" style="max-width:280px"></select>
+              </div>
+              <span class="wb-note"><i></i> Simulated remediation · verify before transport</span>
+              <div class="spacer"></div>
+              <button class="btn small ghost" id="btnCopy" title="Copy remediated code">Copy result</button>
+              <button class="btn primary" id="btnSimulate">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 1.5 9.8 6l4.7.3-3.6 3 1.2 4.6L8 11.3 3.9 13.9 5.1 9.3 1.5 6.3 6.2 6z"/></svg>
+                Simulate AI remediation
+              </button>
+              <button class="btn approve" id="btnApprove" disabled>
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.5 8.5 6 12l7.5-8"/></svg>
+                Approve &amp; queue for export
+              </button>
+              <button class="btn ghost" id="btnDownload" disabled title="Download remediated ABAP">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5"/><path d="M2 11.5v2h12v-2"/></svg>
+                .abap
+              </button>
+            </div>
+
+            <div class="editors">
+              <section class="panel ed" aria-labelledby="leftTitle">
+                <div class="ed-head">
+                  <span class="ed-tag ecc">ECC</span>
+                  <span class="ed-title" id="leftTitle">ZSD_PRICING_AUDIT.abap</span>
+                  <span class="ed-meta"><span id="leftLines">0 lines</span><span>·</span><span>editable</span></span>
+                </div>
+                <div class="ed-body">
+                  <div class="ed-gutter" id="gutter" aria-hidden="true"></div>
+                  <textarea class="ed-code" id="legacyCode" spellcheck="false" aria-label="Legacy ECC ABAP source code"></textarea>
+                </div>
+              </section>
+
+              <section class="panel ed ticked" aria-labelledby="rightTitle">
+                <div class="ed-head">
+                  <span class="ed-tag s4">S/4</span>
+                  <span class="ed-title" id="rightTitle">Remediated output</span>
+                  <span class="ed-meta"><span id="rightMeta">not run</span></span>
+                </div>
+                <div class="ed-body" style="position:relative">
+                  <div class="codeview" id="resultView" style="width:100%">
+                    <div class="placeholder">
+                      <div class="ph-glyph">⌁</div>
+                      <b>No remediation run yet</b>
+                      <span>Run the simulation to apply the S/4HANA rule pack and inspect the line-level diff.</span>
+                    </div>
+                  </div>
+                  <div class="sim-overlay" id="simOverlay" hidden>
+                    <div class="sim-title"><span class="dot"></span> Applying rule pack</div>
+                    <div class="sim-step" data-step="0"><span class="tick">1</span> Parsing ABAP statement blocks</div>
+                    <div class="sim-step" data-step="1"><span class="tick">2</span> Matching ATC checks to simplification items</div>
+                    <div class="sim-step" data-step="2"><span class="tick">3</span> Rewriting obsolete table and transaction access</div>
+                    <div class="sim-step" data-step="3"><span class="tick">4</span> Checking ABAP release syntax and Clean Core rules</div>
+                    <div class="sim-bar"><i id="simBar"></i></div>
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            <div class="analysis">
+              <section class="panel" aria-labelledby="notesTitle">
+                <div class="panel-head">
+                  <div class="t">
+                    <h2 class="panel-title" id="notesTitle">Simplification notes applied</h2>
+                    <span class="panel-note" id="notesNote">AWAITING RUN</span>
+                  </div>
+                </div>
+                <div id="notesList" class="notes-list">
+                  <div class="empty" style="padding:22px 16px"><b>No analysis yet</b><span>Notes and references appear after the simulation.</span></div>
+                </div>
+              </section>
+
+              <section class="panel" aria-labelledby="runTitle">
+                <div class="panel-head">
+                  <div class="t"><h2 class="panel-title" id="runTitle">Run summary</h2></div>
+                  <div class="panel-actions"><span class="panel-note" id="runState">IDLE</span></div>
+                </div>
+                <div class="stat-rows" id="runStats">
+                  <div class="srow"><span>Lines changed</span><b>—</b></div>
+                  <div class="srow"><span>Rules applied</span><b>—</b></div>
+                  <div class="srow"><span>ATC findings addressed</span><b>—</b></div>
+                  <div class="srow"><span>Manual review items</span><b>—</b></div>
+                  <div class="srow"><span>Est. manual effort</span><b>—</b></div>
+                </div>
+                <div class="panel-body" style="border-top:1px solid var(--line);padding:11px 16px">
+                  <div class="eyebrow" style="margin-bottom:7px">Findings covered</div>
+                  <div id="runFindings" style="display:flex;flex-direction:column;gap:5px;font-size:10.5px;color:#8fa5b9">—</div>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== EXPORT ==================== -->
+      <section class="view" id="view-export">
+        <div class="page-head">
+          <div>
+            <div class="docket"><span>EXPORT CENTER</span><span>ABAPGIT READY</span><span>MANUAL TRANSPORT</span></div>
+            <h1 class="page-title">Package approved <em>remediation</em></h1>
+            <p class="page-sub">Download approved ABAP artifacts and leadership reports. The package is structured for manual import via abapGit or a transport of copies — no live SAP connection is used.</p>
+          </div>
+          <div class="page-head-right">
+            <div class="snapshot">FORMAT <b>.ZIP / .ABAP / .CSV</b><br>STATUS <b id="expStatus">DRAFT</b></div>
+          </div>
+        </div>
+
+        <div class="export-hero">
+          <section class="panel ticked">
+            <div class="pkg-box">
+              <div class="pkg-glyph">PKG</div>
+              <div class="pkg-txt">
+                <div class="eyebrow">Manual import package</div>
+                <div class="pkg-title">ZCC_W1_REMEDIATION_<span id="pkgStamp">20261208</span>.zip</div>
+                <div class="pkg-sub">Approved /src artifacts, remediation notes and a manifest for abapGit import into the S/4HANA development client.</div>
+                <div class="pkg-actions">
+                  <button class="btn primary" id="btnPkg">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5"/><path d="M2 11.5v2h12v-2"/></svg>
+                    Download approved package
+                  </button>
+                  <button class="btn ghost" id="btnManifest" disabled>View manifest</button>
+                </div>
+                <div class="pkg-meta">
+                  <span>ARTIFACTS <b id="pkgCount">0</b></span>
+                  <span>SIZE <b id="pkgSize">0 KB</b></span>
+                  <span>ROOT <b>/src/&lt;module&gt;/</b></span>
+                  <span>MODE <b>MANUAL</b></span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head"><div class="t"><h2 class="panel-title">Approval ledger</h2></div><div class="panel-actions"><span class="panel-note">THIS SESSION</span></div></div>
+            <div class="panel-body">
+              <div class="ring-wrap">
+                <div class="ring" style="width:96px;height:96px;flex:0 0 96px">
+                  <svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true">
+                    <circle class="ring-bg" cx="48" cy="48" r="40" style="stroke-width:8"></circle>
+                    <circle class="ring-fg" id="expRing" cx="48" cy="48" r="40" stroke-dasharray="251.33" stroke-dashoffset="251.33" style="stroke-width:8"></circle>
+                  </svg>
+                  <div class="ring-mid"><b id="expRingPct" style="font-size:21px">0%</b><span>of queue</span></div>
+                </div>
+                <div class="ring-stats">
+                  <div class="rstat"><span>Queued artifacts</span><b class="g" id="expApproved">0</b></div>
+                  <div class="rstat"><span>Awaiting approval</span><b id="expPending">3</b></div>
+                  <div class="rstat"><span>Est. hours saved</span><b id="expHours">0 h</b></div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div class="export-cols">
+          <section class="panel" aria-labelledby="apprTitle">
+            <div class="panel-head">
+              <div class="t"><h2 class="panel-title" id="apprTitle">Approved artifacts</h2><span class="panel-note" id="apprNote">0 FILES</span></div>
+              <div class="panel-actions"><button class="btn ghost small" data-go="workbench">Add from workbench</button></div>
+            </div>
+            <div class="appr-list" id="apprList">
+              <div class="empty" style="padding:28px 18px"><b>Nothing approved yet</b><span>Approve remediated files in the workbench to build the package.</span></div>
+            </div>
+          </section>
+
+          <section class="panel" aria-labelledby="reportsTitle">
+            <div class="panel-head"><div class="t"><h2 class="panel-title" id="reportsTitle">Reports for leadership</h2></div><div class="panel-actions"><span class="panel-note">CSV</span></div></div>
+            <div>
+              <div class="report-card">
+                <div class="report-ic">CSV</div>
+                <div class="report-main">
+                  <div class="report-title">Progress &amp; impediment report</div>
+                  <div class="report-sub">Module-wise objects, remediation status, completion % and every open blocker with owner.</div>
+                  <button class="btn small ghost" id="btnProgressCsv">Export progress report</button>
+                </div>
+              </div>
+              <div class="report-card">
+                <div class="report-ic">CSV</div>
+                <div class="report-main">
+                  <div class="report-title">Impediment register</div>
+                  <div class="report-sub">All blockers with severity, module, owner, status and age. Filtered to open items by default.</div>
+                  <button class="btn small ghost" id="btnImpCsv">Export impediments</button>
+                </div>
+              </div>
+              <div class="report-card">
+                <div class="report-ic">CSV</div>
+                <div class="report-main">
+                  <div class="report-title">ATC findings extract</div>
+                  <div class="report-sub">Full findings register with priority and simplification reference for offline triage.</div>
+                  <button class="btn small ghost" id="btnFindCsv">Export findings</button>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <section class="panel" aria-labelledby="stepsTitle">
+          <div class="panel-head">
+            <div class="t"><h2 class="panel-title" id="stepsTitle">Manual import runbook</h2><span class="panel-note">S/4HANA DEVELOPMENT CLIENT</span></div>
+            <div class="panel-actions"><button class="btn ghost small" id="btnRunbook">Download runbook</button></div>
+          </div>
+          <ol class="import-steps">
+            <li><span><b>Unpack the package</b> and review <code class="mono-code">manifest.json</code>. Every artifact carries its source object, module, applied notes and approver.</span></li>
+            <li><span><b>Import into a development client</b> with abapGit, or create a transport of copies and attach the <code class="mono-code">/src</code> files to the corresponding objects.</span></li>
+            <li><span><b>Run ATC again</b> with the S/4HANA check variant. Confirm the findings cleared and no new Clean Core violations were introduced.</span></li>
+            <li><span><b>Unit test and sign off</b> with the functional owner listed on each remediation note, then release to QA through your normal transport path.</span></li>
+          </ol>
+        </section>
+      </section>
+
+      <footer class="site-foot">
+        <span>S/4HANA ABAP REMEDIATION COMMAND CENTER · PHASE 1 STANDALONE</span>
+        <span>ALL PARSING AND FILE GENERATION HAPPENS CLIENT-SIDE</span>
+        <div class="r">
+          <span id="footDataset">DATASET ZCC_DEMO_W1</span>
+          <span>REFERENCE IDS: VERIFY AGAINST YOUR RELEASE SIMPLIFICATION LIST</span>
+        </div>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+<div class="modal-back" id="modalBack" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title" id="modalTitle">Package manifest</div>
+      <button class="modal-close" id="modalClose" aria-label="Close dialog">×</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot">
+      <button class="btn ghost" id="modalDismiss">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   DATA LAYER · sample dataset, metrics, file utilities
+   ============================================================ */
+'use strict';
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+const STORE_KEY = 's4cc_phase1_v1';
+
+const MODULE_DEFS = [
+  { code: 'FI',    name: 'Finance',                 color: '#4a9eff', count: 52, plan: [12, 24, 8, 4, 4], prefixes: ['ZFI_AP_', 'ZFI_AR_', 'ZFI_GL_', 'ZFI_AA_'], suffixes: ['AGING_REPORT', 'INVOICE_PRINT', 'TAX_LEDGER', 'BANK_STATEMENT', 'ASSET_ROLLFORWARD', 'PAYMENT_PROPOSAL', 'CREDIT_MEMO', 'GL_RECON'] },
+  { code: 'CO',    name: 'Controlling',             color: '#b18cff', count: 34, plan: [6, 16, 6, 3, 3],  prefixes: ['ZCO_PCA_', 'ZCO_CCA_', 'ZCO_OPA_'], suffixes: ['COST_CENTER_ALLOC', 'PROFIT_CENTER_REPORT', 'ORDER_SETTLEMENT', 'ACTIVITY_PRICE', 'MARGIN_ANALYSIS', 'PRODUCT_COSTING'] },
+  { code: 'MM',    name: 'Materials Management',    color: '#46d5c8', count: 48, plan: [8, 22, 8, 5, 5],  prefixes: ['ZMM_PUR_', 'ZMM_IM_', 'ZMM_INV_'], suffixes: ['MB11_GOODS_MOVE', 'STOCK_OVERVIEW', 'PO_RELEASE', 'GR_IR_MATCH', 'VENDOR_EVAL', 'MATERIAL_LEDGER', 'PRICE_CHANGE', 'STOCK_AGING'] },
+  { code: 'SD',    name: 'Sales & Distribution',    color: '#f2b544', count: 41, plan: [5, 18, 8, 4, 6],  prefixes: ['ZSD_ORD_', 'ZSD_DEL_', 'ZSD_BIL_'], suffixes: ['PRICING_AUDIT', 'DELIVERY_STATUS', 'ORDER_CONFIRM', 'BILLING_PLAN', 'CREDIT_CHECK', 'REBATE_SETTLE', 'TEXT_DETERMINE'] },
+  { code: 'PP',    name: 'Production Planning',     color: '#ff8a5c', count: 27, plan: [3, 12, 5, 2, 5],  prefixes: ['ZPP_ORD_', 'ZPP_MRP_', 'ZPP_CAP_'], suffixes: ['PROD_ORDER_CONF', 'MRP_LIST', 'CAPACITY_PLAN', 'BOM_EXPLODE', 'ROUTING_CHECK', 'CONFIRM_INTERFACE'] },
+  { code: 'WM',    name: 'Warehouse Management',    color: '#f472b6', count: 22, plan: [1, 8, 4, 3, 6],   prefixes: ['ZWM_TO_', 'ZWM_BIN_', 'ZWM_IF_'], suffixes: ['TRANSFER_ORDER', 'BIN_STOCK', 'WM_INTERFACE', 'GOODS_MOVE_LOG', 'HU_LABEL'] },
+  { code: 'HR',    name: 'Human Resources',         color: '#8ee06a', count: 19, plan: [2, 8, 4, 1, 4],   prefixes: ['ZHR_PY_', 'ZHR_TM_', 'ZHR_OM_'], suffixes: ['PAYROLL_EXTRACT', 'TIME_EVAL', 'ORG_REPORT', 'MASTER_DATA_SYNC', 'HEADCOUNT'] },
+  { code: 'BASIS', name: 'Basis / Cross',           color: '#8fa3b8', count: 25, plan: [1, 10, 5, 3, 6],  prefixes: ['ZBASIS_', 'ZCC_', 'ZIF_'], suffixes: ['JOB_MONITOR', 'INTERFACE_FRAMEWORK', 'AUTH_TRACE', 'ARCHIVE_UTIL', 'SYSTEM_LOG', 'TRANSPORT_CHECK'] }
+];
+
+const SI_LIB = [
+  { key: 'konv', short: 'KONV → PRCD_ELEMENTS', check: 'Direct read of the KONV condition table', si: 'Simplified data model in pricing — KONV replaced by PRCD_ELEMENTS', ref: 'SAP Note 2267308', pri: 1, auto: true, modules: ['SD', 'FI', 'CO'], weight: 30 },
+  { key: 'vbuk', short: 'VBUK / VBUP status', check: 'Access to VBUK / VBUP document status tables', si: 'Status tables VBUK and VBUP removed — status moved to VBAK / VBAP', ref: 'Simplification List · SD', pri: 1, auto: false, modules: ['SD'], weight: 24 },
+  { key: 'matnr', short: 'MATNR 40-char', check: 'Hard-coded material number length of 18 characters', si: 'Material number field length extension from 18 to 40 characters', ref: 'Simplification List · Cross', pri: 1, auto: true, modules: ['MM', 'PP', 'WM', 'SD'], weight: 32 },
+  { key: 'mb11', short: 'MB11 → MIGO', check: 'Call of obsolete transaction MB11', si: 'Obsolete goods movement transactions replaced by MIGO', ref: 'Simplification List · MM-IM', pri: 2, auto: true, modules: ['MM', 'WM'], weight: 20 },
+  { key: 'sel', short: 'SELECT without ORDER BY', check: 'SELECT statement without ORDER BY clause', si: 'Unstable result set — add ORDER BY for deterministic processing', ref: 'ATC check · SELECT_ORDER', pri: 3, auto: true, modules: 'all', weight: 36 },
+  { key: 'bseg', short: 'BSEG direct access', check: 'Direct read of the BSEG line item table', si: 'BSEG replaced by ACDOCA compatibility views in S/4HANA', ref: 'Simplification List · FI', pri: 1, auto: false, modules: ['FI', 'CO'], weight: 30 },
+  { key: 'spau', short: 'SPAU modification', check: 'Custom modification flagged in SPAU', si: 'Modification adjustment required before upgrade', ref: 'SPAU / SPDD adjustment', pri: 2, auto: false, modules: 'all', weight: 24 },
+  { key: 'badi', short: 'Obsolete BAdI', check: 'Implementation of an obsolete BAdI definition', si: 'BAdI replaced by enhancement spot — migrate implementation', ref: 'Simplification List · Cross', pri: 2, auto: false, modules: ['PP', 'SD', 'MM'], weight: 16 },
+  { key: 'limit', short: 'Hard-coded limits', check: 'Hard-coded internal table or field limit', si: 'Clean Core: replace hard-coded limits with dynamic declarations', ref: 'ATC check · HARDLIMIT', pri: 3, auto: true, modules: 'all', weight: 16 },
+  { key: 'client', short: 'Client-dependent logic', check: 'Hard-coded client or plant in selection logic', si: 'Clean Core: remove hard-coded organisational defaults', ref: 'Clean Core guideline', pri: 2, auto: false, modules: 'all', weight: 12 }
+];
+
+const SAMPLE_CODE = {
+  konv: `REPORT zsd_pricing_audit.
+
+TYPES: BEGIN OF ty_cond,
+         kposn TYPE konv-kposn,
+         kbetr TYPE konv-kbetr,
+         kwert TYPE konv-kwert,
+         waers TYPE konv-waers,
+       END OF ty_cond.
+
+DATA: lt_cond  TYPE STANDARD TABLE OF ty_cond,
+      ls_cond  TYPE ty_cond,
+      lv_knumv TYPE knumv.
+
+PARAMETERS: p_vbeln TYPE vbak-vbeln OBLIGATORY.
+
+START-OF-SELECTION.
+  SELECT SINGLE knumv FROM vbak INTO lv_knumv
+    WHERE vbeln = p_vbeln.
+
+  IF sy-subrc <> 0.
+    WRITE: / 'Sales order not found'.
+    RETURN.
+  ENDIF.
+
+  SELECT kposn kbetr kwert waers
+    FROM konv
+    INTO TABLE lt_cond
+    WHERE knumv = lv_knumv.
+
+  LOOP AT lt_cond INTO ls_cond.
+    WRITE: / ls_cond-kposn, ls_cond-kbetr,
+             ls_cond-kwert, ls_cond-waers.
+  ENDLOOP.`,
+  vbuk: `REPORT zsd_delivery_status_legacy.
+
+TYPES: BEGIN OF ty_status,
+         vbeln TYPE vbuk-vbeln,
+         lfsta TYPE vbuk-lfsta,
+         lfstk TYPE vbuk-lfstk,
+         wbstk TYPE vbuk-wbstk,
+       END OF ty_status.
+
+DATA: lt_status TYPE STANDARD TABLE OF ty_status,
+      ls_status TYPE ty_status.
+
+SELECT-OPTIONS s_vbeln FOR vbuk-vbeln.
+
+START-OF-SELECTION.
+  SELECT vbeln lfsta lfstk wbstk
+    FROM vbuk
+    INTO TABLE lt_status
+    WHERE vbeln IN s_vbeln.
+
+  IF sy-subrc <> 0.
+    WRITE: / 'No document status found'.
+    RETURN.
+  ENDIF.
+
+  LOOP AT lt_status INTO ls_status.
+    CASE ls_status-lfsta.
+      WHEN 'C'.
+        WRITE: / ls_status-vbeln, 'Delivery complete'.
+      WHEN 'B'.
+        WRITE: / ls_status-vbeln, 'Delivery partially complete'.
+      WHEN OTHERS.
+        WRITE: / ls_status-vbeln, 'Delivery open'.
+    ENDCASE.
+  ENDLOOP.`,
+  mb11: `REPORT zmm_goods_movement.
+
+DATA: lv_matnr   TYPE c LENGTH 18,
+      lv_mblnr   TYPE mblnr,
+      ls_header  TYPE bapi2017_gm_head_01,
+      ls_headret TYPE bapi2017_gm_head_ret,
+      lt_item    TYPE STANDARD TABLE OF bapi2017_gm_item_create,
+      lt_return  TYPE STANDARD TABLE OF bapiret2.
+
+PARAMETERS: p_matnr TYPE matnr OBLIGATORY,
+            p_werks TYPE werks_d OBLIGATORY,
+            p_menge TYPE menge_d OBLIGATORY.
+
+START-OF-SELECTION.
+* ECC material numbers are exactly 18 characters
+  lv_matnr = p_matnr.
+  IF strlen( lv_matnr ) <> 18.
+    WRITE: / 'Invalid material number length'.
+    RETURN.
+  ENDIF.
+
+  ls_header-pstng_date = sy-datum.
+  ls_header-doc_date   = sy-datum.
+
+  APPEND VALUE #( material  = lv_matnr
+                  plant     = p_werks
+                  entry_qnt = p_menge
+                  entry_uom = 'EA'
+                  move_type = '311' ) TO lt_item.
+
+* Post the transfer posting through the legacy dialog transaction
+  SET PARAMETER ID 'MAT' FIELD lv_matnr.
+  SET PARAMETER ID 'WRK' FIELD p_werks.
+  CALL TRANSACTION 'MB11' AND SKIP FIRST SCREEN.
+
+  CALL FUNCTION 'BAPI_GOODSMVT_CREATE'
+    EXPORTING
+      goodsmvt_header  = ls_header
+      goodsmvt_code    = '04'
+    IMPORTING
+      goodsmvt_headret = ls_headret
+    TABLES
+      goodsmvt_item    = lt_item
+      return           = lt_return.`
+};
+
+const REMEDIATED_CODE = {
+  konv: `REPORT zsd_pricing_audit.
+
+" S/4HANA: KONV is replaced by PRCD_ELEMENTS (SAP Note 2267308).
+" Field list is explicit; host variables escaped for ABAP SQL.
+TYPES: BEGIN OF ty_cond,
+         kposn TYPE prcd_elements-kposn,
+         kbetr TYPE prcd_elements-kbetr,
+         kwert TYPE prcd_elements-kwert,
+         waers TYPE prcd_elements-waers,
+       END OF ty_cond.
+
+DATA: lt_cond  TYPE STANDARD TABLE OF ty_cond,
+      lv_knumv TYPE knumv.
+
+PARAMETERS: p_vbeln TYPE vbak-vbeln OBLIGATORY.
+
+START-OF-SELECTION.
+  SELECT SINGLE knumv FROM vbak INTO @lv_knumv
+    WHERE vbeln = @p_vbeln.
+
+  IF sy-subrc <> 0.
+    WRITE: / 'Sales order not found'.
+    RETURN.
+  ENDIF.
+
+  SELECT kposn, kbetr, kwert, waers
+    FROM prcd_elements
+    INTO TABLE @DATA(lt_result)
+    WHERE knumv = @lv_knumv
+    ORDER BY kposn.
+
+  LOOP AT lt_result INTO DATA(ls_result).
+    WRITE: / ls_result-kposn, ls_result-kbetr,
+             ls_result-kwert, ls_result-waers.
+  ENDLOOP.`,
+  vbuk: `REPORT zsd_delivery_status_legacy.
+
+" S/4HANA: VBUK is no longer filled. Sales order status lives on VBAK;
+" delivery status on LIKP / VBRK. Read the document tables instead.
+TYPES: BEGIN OF ty_status,
+         vbeln TYPE vbak-vbeln,
+         lfsta TYPE vbak-lfsta,
+         lfstk TYPE vbak-lfstk,
+         wbstk TYPE vbak-wbstk,
+       END OF ty_status.
+
+DATA: lt_status TYPE STANDARD TABLE OF ty_status,
+      ls_status TYPE ty_status.
+
+SELECT-OPTIONS s_vbeln FOR vbak-vbeln.
+
+START-OF-SELECTION.
+  SELECT vbeln, lfsta, lfstk, wbstk
+    FROM vbak
+    INTO TABLE @DATA(lt_db)
+    WHERE vbeln IN @s_vbeln
+    ORDER BY vbeln.
+
+  IF sy-subrc <> 0.
+    WRITE: / 'No document status found'.
+    RETURN.
+  ENDIF.
+
+  LOOP AT lt_db INTO DATA(ls_db).
+    CASE ls_db-lfsta.
+      WHEN 'C'.
+        WRITE: / ls_db-vbeln, 'Delivery complete'.
+      WHEN 'B'.
+        WRITE: / ls_db-vbeln, 'Delivery partially complete'.
+      WHEN OTHERS.
+        WRITE: / ls_db-vbeln, 'Delivery open'.
+    ENDCASE.
+  ENDLOOP.`,
+  mb11: `REPORT zmm_goods_movement.
+
+" S/4HANA: MATNR is 40 characters. MB11 is obsolete — use MIGO for
+" dialog or BAPI_GOODSMVT_CREATE for background postings.
+DATA: lv_matnr   TYPE matnr,
+      lv_mblnr   TYPE mblnr,
+      ls_header  TYPE bapi2017_gm_head_01,
+      ls_headret TYPE bapi2017_gm_head_ret,
+      lt_item    TYPE STANDARD TABLE OF bapi2017_gm_item_create,
+      lt_return  TYPE STANDARD TABLE OF bapiret2.
+
+PARAMETERS: p_matnr TYPE matnr OBLIGATORY,
+            p_werks TYPE werks_d OBLIGATORY,
+            p_menge TYPE menge_d OBLIGATORY.
+
+START-OF-SELECTION.
+* No fixed 18-character assumption; validate the value only
+  lv_matnr = p_matnr.
+  IF lv_matnr IS INITIAL.
+    WRITE: / 'Material number is required'.
+    RETURN.
+  ENDIF.
+
+  ls_header-pstng_date = sy-datum.
+  ls_header-doc_date   = sy-datum.
+
+  APPEND VALUE #( material  = lv_matnr
+                  plant     = p_werks
+                  entry_qnt = p_menge
+                  entry_uom = 'EA'
+                  move_type = '311' ) TO lt_item.
+
+  CALL FUNCTION 'BAPI_GOODSMVT_CREATE'
+    EXPORTING
+      goodsmvt_header  = ls_header
+      goodsmvt_code    = '04'
+    IMPORTING
+      goodsmvt_headret = ls_headret
+    TABLES
+      goodsmvt_item    = lt_item
+      return           = lt_return.
+
+  IF line_exists( lt_return[ type = 'E' ] ).
+    WRITE: / 'Goods movement failed'.
+    RETURN.
+  ENDIF.
+
+  COMMIT WORK AND WAIT.
+  WRITE: / 'Material document created', ls_headret-mat_doc.`
+};
+
+const SAMPLE_FILES = [
+  {
+    id: 'konv', name: 'ZSD_PRICING_AUDIT.abap', object: 'ZSD_PRICING_AUDIT', type: 'PROG', module: 'SD',
+    title: 'Pricing audit · KONV access', ecc: SAMPLE_CODE.konv, s4: REMEDIATED_CODE.konv,
+    hours: 6.5, sample: true, reviewed: true,
+    notes: [
+      { title: 'KONV replaced by PRCD_ELEMENTS', ref: 'SAP Note 2267308 · SD pricing data model', detail: 'Table and field types rebased to PRCD_ELEMENTS; result set ordered by condition item.', type: 'auto', tags: ['P1', 'Auto-fix', 'Table'] },
+      { title: 'ABAP SQL released for S/4HANA', ref: 'ABAP SQL · host variables and comma lists', detail: 'Host variables escaped with @ and the field list rewritten for strict mode.', type: 'auto', tags: ['Auto-fix', 'Syntax'] },
+      { title: 'Deterministic result order', ref: 'ATC check · SELECT_ORDER', detail: 'ORDER BY kposn added so downstream loop order is stable.', type: 'auto', tags: ['P3', 'Auto-fix'] }
+    ],
+    findings: [
+      { check: 'Direct read of KONV condition table', pri: 1, ref: 'SAP Note 2267308' },
+      { check: 'SELECT statement without ORDER BY clause', pri: 3, ref: 'ATC check · SELECT_ORDER' }
+    ]
+  },
+  {
+    id: 'vbuk', name: 'ZSD_DELIVERY_STATUS.abap', object: 'ZSD_DELIVERY_STATUS', type: 'PROG', module: 'SD',
+    title: 'Order delivery status · VBUK', ecc: SAMPLE_CODE.vbuk, s4: REMEDIATED_CODE.vbuk,
+    hours: 5.0, sample: true, reviewed: true,
+    notes: [
+      { title: 'VBUK / VBUP status tables removed', ref: 'Simplification List · SD status tables', detail: 'Report reads VBAK header status fields directly; VBUK is no longer filled in S/4HANA.', type: 'auto', tags: ['P1', 'Table'] },
+      { title: 'Functional sign-off on status semantics', ref: 'Simplification List · SD', detail: 'Confirm LFSTA / LFSTK mapping with the SD functional owner before transport. Compatibility views may return empty.', type: 'review', tags: ['Manual review', 'P1'] }
+    ],
+    findings: [
+      { check: 'Access to VBUK / VBUP status tables', pri: 1, ref: 'Simplification List · SD' }
+    ]
+  },
+  {
+    id: 'mb11', name: 'ZMM_GOODS_MOVEMENT.abap', object: 'ZMM_GOODS_MOVEMENT', type: 'PROG', module: 'MM',
+    title: 'Goods movement · MB11 + MATNR', ecc: SAMPLE_CODE.mb11, s4: REMEDIATED_CODE.mb11,
+    hours: 8.0, sample: true, reviewed: true,
+    notes: [
+      { title: 'Material number length extended to 40', ref: 'Simplification List · Cross-topic', detail: 'Field typed as MATNR; hard-coded 18-character length check removed.', type: 'auto', tags: ['P1', 'Auto-fix'] },
+      { title: 'Obsolete transaction MB11 replaced', ref: 'Simplification List · MM-IM', detail: 'Dialog call replaced with the MIGO flow; background posting stays on BAPI_GOODSMVT_CREATE.', type: 'auto', tags: ['P2', 'Auto-fix'] },
+      { title: 'Commit and error handling added', ref: 'Clean Core · LUW handling', detail: 'COMMIT WORK AND WAIT after the BAPI, with an explicit error branch on BAPIRET2.', type: 'auto', tags: ['Auto-fix'] },
+      { title: 'Movement type 311 validation', ref: 'Functional review', detail: 'Confirm the fixed movement type and plant authorisation with MM before sign-off.', type: 'review', tags: ['Manual review'] }
+    ],
+    findings: [
+      { check: 'Hard-coded material number length of 18 characters', pri: 1, ref: 'Simplification List · Cross' },
+      { check: 'Call of obsolete transaction MB11', pri: 2, ref: 'Simplification List · MM-IM' }
+    ]
+  }
+];
+
+const IMPEDIMENTS = [
+  { id: 'IMP-01', sev: 'critical', title: 'Missing functional owner', detail: '14 FI objects have no signed-off functional owner; the review gate cannot close.', module: 'FI', owner: 'Unassigned', initials: '—', status: 'open', age: 6 },
+  { id: 'IMP-02', sev: 'critical', title: 'Obsolete table BSEG / KONV redesign needed', detail: 'Two custom ALV reports read BSEG and KONV directly; ACDOCA / PRCD_ELEMENTS mapping needs functional sign-off.', module: 'FI', owner: 'A. Krishnan', initials: 'AK', status: 'mitigating', age: 11 },
+  { id: 'IMP-03', sev: 'critical', title: 'MATNR 40-char downstream interface', detail: 'IDoc / PI partner still expects 18-character material numbers; field mapping not agreed.', module: 'MM', owner: 'R. Menon', initials: 'RM', status: 'open', age: 7 },
+  { id: 'IMP-04', sev: 'high', title: 'Deprecated transaction MB11 in custom dialog', detail: 'ZMM_GOODS_MOVEMENT calls MB11 with SET PARAMETER; the MIGO replacement flow is not yet tested.', module: 'MM', owner: 'M. Weber', initials: 'MW', status: 'open', age: 4 },
+  { id: 'IMP-05', sev: 'high', title: 'Custom modification in SPAU', detail: 'MV45AFZZ user exit blocks the 2023 FPS02 upgrade; adjustment is in progress with the SD lead.', module: 'SD', owner: 'S. Iyer', initials: 'SI', status: 'mitigating', age: 9 },
+  { id: 'IMP-06', sev: 'high', title: 'VBUK replacement decision pending', detail: 'Open orders report still reads VBUK; the target status model on VBAK / VBAP is not signed off.', module: 'SD', owner: 'S. Iyer', initials: 'SI', status: 'open', age: 5 },
+  { id: 'IMP-07', sev: 'high', title: 'HR payroll country version not available', detail: 'Payroll country version for S/4HANA 2023 has not been delivered; 19 HR objects are parked.', module: 'HR', owner: 'P. Nair', initials: 'PN', status: 'open', age: 14 },
+  { id: 'IMP-08', sev: 'medium', title: 'No test data for WM flows', detail: 'WM unit test data is incomplete across 22 objects; test lead assigned and data refresh requested.', module: 'WM', owner: 'K. Bose', initials: 'KB', status: 'mitigating', age: 3 },
+  { id: 'IMP-09', sev: 'medium', title: 'ATC check variant missing for Basis', detail: 'Variant ZS4_CC_2023 released and attached to the scan profile for all Basis objects.', module: 'BASIS', owner: 'T. Ghosh', initials: 'TG', status: 'resolved', age: 18 },
+  { id: 'IMP-10', sev: 'medium', title: 'Export transport route not confirmed', detail: 'No confirmed route for the manual transport of copies into DEV; the CTS owner must validate.', module: 'BASIS', owner: 'T. Ghosh', initials: 'TG', status: 'open', age: 2 },
+  { id: 'IMP-11', sev: 'high', title: 'PRCD_ELEMENTS join performance', detail: 'Access path validated on a 40M-row copy; runtime is within the SLA after indexing.', module: 'SD', owner: 'A. Krishnan', initials: 'AK', status: 'resolved', age: 21 },
+  { id: 'IMP-12', sev: 'medium', title: 'Obsolete BAdI used in PP confirmation', detail: 'User exit on an obsolete BAdI; the replacement enhancement spot is not yet implemented.', module: 'PP', owner: 'V. Rao', initials: 'VR', status: 'open', age: 8 }
+];
+
+/* ---------- seeded random ---------- */
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+function buildSample() {
+  const rnd = mulberry32(20261208);
+  const objects = [];
+  let seq = 1;
+  MODULE_DEFS.forEach(def => {
+    const statuses = [];
+    ['ready', 'remediated', 'in-progress', 'blocked', 'not-started'].forEach((s, i) => {
+      for (let k = 0; k < def.plan[i]; k++) statuses.push(s);
+    });
+    // deterministic interleave so statuses are mixed within the module
+    for (let i = statuses.length - 1; i > 0; i--) {
+      const j = Math.floor(rnd() * (i + 1));
+      const t = statuses[i]; statuses[i] = statuses[j]; statuses[j] = t;
+    }
+    for (let i = 0; i < def.count; i++) {
+      const pre = def.prefixes[i % def.prefixes.length];
+      const suf = def.suffixes[i % def.suffixes.length];
+      const name = (pre + suf).slice(0, 30);
+      const types = i % 10 < 6 ? 'PROG' : i % 10 < 8 ? 'CLAS' : i % 10 < 9 ? 'FUGR' : 'INCLUDE';
+      objects.push({
+        id: 'OBJ-' + String(seq++).padStart(3, '0'),
+        name: name,
+        module: def.code,
+        type: types,
+        status: statuses[i],
+        desc: suf.replace(/_/g, ' ').toLowerCase()
+      });
+    }
+  });
+
+  const findings = [];
+  let fseq = 1;
+  objects.forEach((obj, idx) => {
+    const pool = SI_LIB.filter(s => s.modules === 'all' || s.modules.includes(obj.module));
+    const weighted = [];
+    pool.forEach(s => { for (let w = 0; w < s.weight; w++) weighted.push(s); });
+    const pick = weighted[Math.floor(rnd() * weighted.length)];
+    findings.push({
+      id: 'F-' + String(fseq++).padStart(3, '0'),
+      object: obj.name, module: obj.module, check: pick.check, short: pick.short,
+      si: pick.si, ref: pick.ref, pri: pick.pri, auto: pick.auto, source: 'Sample'
+    });
+    if (idx % 4 === 1) {
+      const pick2 = weighted[Math.floor(rnd() * weighted.length)];
+      findings.push({
+        id: 'F-' + String(fseq++).padStart(3, '0'),
+        object: obj.name, module: obj.module, check: pick2.check, short: pick2.short,
+        si: pick2.si, ref: pick2.ref, pri: pick2.pri, auto: pick2.auto, source: 'Sample'
+      });
+    }
+  });
+
+  return {
+    dataset: 'ZCC_DEMO_W1',
+    sourceLabel: 'SAMPLE DATASET',
+    objects,
+    findings,
+    impediments: IMPEDIMENTS.map(i => Object.assign({}, i)),
+    files: SAMPLE_FILES.map(f => Object.assign({}, f, { ecc: f.ecc, s4: f.s4, approved: false, dirty: false })),
+    approvals: {},
+    importedBatches: [],
+    exportedAt: null
+  };
+}
+
+/* ---------- state ---------- */
+const state = {
+  dataset: 'ZCC_DEMO_W1', sourceLabel: 'SAMPLE DATASET',
+  objects: [], findings: [], impediments: [], files: [],
+  approvals: {}, importedBatches: [], exportedAt: null,
+  activeId: 'konv',
+  view: 'dashboard',
+  focusModule: null,
+  filters: { sev: 'all', ist: 'all', module: 'all' },
+  findFilters: { q: '', pri: 'all', module: 'all' },
+  runs: {},
+  lastAtcImport: null,
+  lastSrcImport: null
+};
+
+/* ---------- metrics ---------- */
+function moduleRows() {
+  if (API_MODE.on && API_MODE.modules) {
+    return API_MODE.modules.map(m => ({
+      code: m.code, name: m.name, color: m.color, total: m.total, ready: m.ready,
+      remediated: m.remediated, progress: m.inProgress, blocked: m.blocked, idle: m.idle, pct: m.pct
+    }));
+  }
+  const byMod = {};
+  state.objects.forEach(o => { byMod[o.module] = byMod[o.module] || []; byMod[o.module].push(o); });
+  const approvedBy = {};
+  Object.values(state.approvals).forEach(a => { approvedBy[a.module] = (approvedBy[a.module] || 0) + 1; });
+
+  return MODULE_DEFS.map(def => {
+    const objs = byMod[def.code] || [];
+    const base = { ready: 0, remediated: 0, 'in-progress': 0, blocked: 0, 'not-started': 0 };
+    objs.forEach(o => { base[o.status] = (base[o.status] || 0) + 1; });
+    const moved = Math.min(base.remediated, approvedBy[def.code] || 0);
+    const ready = base.ready + moved;
+    const rem = base.remediated - moved;
+    const total = objs.length;
+    return {
+      code: def.code, name: def.name, color: def.color, total,
+      ready, remediated: rem, progress: base['in-progress'], blocked: base.blocked, idle: base['not-started'],
+      pct: total ? ((ready + rem) / total) * 100 : 0
+    };
+  });
+}
+
+function metrics() {
+  if (API_MODE.on && API_MODE.summary) return apiMetrics();
+  const rows = moduleRows();
+  const c = s => state.objects.filter(o => o.status === s).length;
+  const approved = Object.values(state.approvals);
+  const auto = state.findings.filter(f => f.auto).length;
+  const ready = rows.reduce((a, r) => a + r.ready, 0);
+  const remediated = rows.reduce((a, r) => a + r.remediated, 0);
+  const blocked = c('blocked');
+  const progress = c('in-progress');
+  const p1 = state.findings.filter(f => f.pri === 1).length;
+  const p2 = state.findings.filter(f => f.pri === 2).length;
+  const p3 = state.findings.filter(f => f.pri === 3).length;
+  const hours = Math.round(auto * 2.4 + approved.reduce((a, b) => a + (b.hours || 0), 0));
+  const activeImp = state.impediments.filter(i => i.status !== 'resolved').length;
+  return {
+    objects: state.objects.length, ready, remediated, blocked, progress,
+    findings: state.findings.length, p1, p2, p3, auto,
+    autoPct: state.findings.length ? (auto / state.findings.length) * 100 : 0,
+    hours, activeImp, approved: approved.length,
+    approvedHours: approved.reduce((a, b) => a + (b.hours || 0), 0),
+    completion: state.objects.length ? ((ready + remediated) / state.objects.length) * 100 : 0,
+    rows
+  };
+}
+
+/* ---------- formatting ---------- */
+const fmt = n => Number(n || 0).toLocaleString('en-US');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+function stampNow() {
+  const d = new Date();
+  const mon = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][d.getMonth()];
+  return `${String(d.getDate()).padStart(2, '0')} ${mon} ${d.getFullYear()} · ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+function dateCompact() {
+  const d = new Date();
+  return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/* ---------- storage ---------- */
+function saveState() {
+  try {
+    const imp = {};
+    state.impediments.forEach(i => { imp[i.id] = i.status; });
+    localStorage.setItem(STORE_KEY, JSON.stringify({ approvals: state.approvals, imp, exportedAt: state.exportedAt }));
+  } catch (e) { /* storage full or blocked — the app still works in memory */ }
+}
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    if (saved.approvals) {
+      Object.keys(saved.approvals).forEach(id => {
+        if (state.files.some(f => f.id === id)) state.approvals[id] = saved.approvals[id];
+      });
+    }
+    if (saved.imp) state.impediments.forEach(i => { if (saved.imp[i.id]) i.status = saved.imp[i.id]; });
+    if (saved.exportedAt) state.exportedAt = saved.exportedAt;
+  } catch (e) { /* corrupt state is ignored */ }
+}
+
+/* ---------- file helpers ---------- */
+function downloadBlob(name, blob) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1200);
+}
+function downloadText(name, text, type) {
+  downloadBlob(name, new Blob([text], { type: type || 'text/plain;charset=utf-8' }));
+}
+
+function csvCell(v) {
+  const s = String(v == null ? '' : v);
+  return /[",\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function toCsv(rows) { return rows.map(r => r.map(csvCell).join(',')).join('\r\n'); }
+
+/* ---------- zip read ---------- */
+async function inflateRaw(data) {
+  if (typeof DecompressionStream === 'undefined') throw new Error('This browser cannot decompress ZIP entries');
+  const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+async function readZip(arrayBuffer) {
+  const u8 = new Uint8Array(arrayBuffer);
+  const dv = new DataView(arrayBuffer);
+  let eocd = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 66000); i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error('Not a valid ZIP archive');
+  const count = dv.getUint16(eocd + 10, true);
+  let off = dv.getUint32(eocd + 16, true);
+  const entries = [];
+  for (let i = 0; i < count; i++) {
+    if (dv.getUint32(off, true) !== 0x02014b50) break;
+    const method = dv.getUint16(off + 10, true);
+    const csize = dv.getUint32(off + 20, true);
+    const nameLen = dv.getUint16(off + 28, true);
+    const extraLen = dv.getUint16(off + 30, true);
+    const commentLen = dv.getUint16(off + 32, true);
+    const localOff = dv.getUint32(off + 42, true);
+    const name = new TextDecoder().decode(u8.subarray(off + 46, off + 46 + nameLen));
+    entries.push({ name, method, csize, localOff });
+    off += 46 + nameLen + extraLen + commentLen;
+  }
+  const out = {};
+  for (const e of entries) {
+    if (e.name.endsWith('/')) { out[e.name] = new Uint8Array(0); continue; }
+    const lh = e.localOff;
+    const nameLen = dv.getUint16(lh + 26, true), extraLen = dv.getUint16(lh + 28, true);
+    const start = lh + 30 + nameLen + extraLen;
+    const data = u8.subarray(start, start + e.csize);
+    out[e.name] = e.method === 0 ? data : await inflateRaw(data);
+  }
+  return out;
+}
+
+/* ---------- zip write (store) ---------- */
+let CRC_TABLE = null;
+function crc32(u8) {
+  if (!CRC_TABLE) {
+    CRC_TABLE = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+      CRC_TABLE[n] = c >>> 0;
+    }
+  }
+  let crc = 0xFFFFFFFF;
+  for (let i = 0; i < u8.length; i++) crc = (crc >>> 8) ^ CRC_TABLE[(crc ^ u8[i]) & 0xFF];
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+function dosTime(d) {
+  return { t: ((d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1)) & 0xffff, d: (((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()) & 0xffff };
+}
+function makeZip(files) {
+  const enc = new TextEncoder();
+  const parts = [];
+  const central = [];
+  let offset = 0;
+  const dt = dosTime(new Date());
+  files.forEach(f => {
+    const nameBytes = enc.encode(f.name);
+    const data = typeof f.data === 'string' ? enc.encode(f.data) : f.data;
+    const crc = crc32(data);
+    const local = new Uint8Array(30 + nameBytes.length);
+    const dv = new DataView(local.buffer);
+    dv.setUint32(0, 0x04034b50, true);
+    dv.setUint16(4, 20, true);
+    dv.setUint16(6, 0x0800, true);
+    dv.setUint16(8, 0, true);
+    dv.setUint16(10, dt.t, true);
+    dv.setUint16(12, dt.d, true);
+    dv.setUint32(14, crc, true);
+    dv.setUint32(18, data.length, true);
+    dv.setUint32(22, data.length, true);
+    dv.setUint16(26, nameBytes.length, true);
+    dv.setUint16(28, 0, true);
+    local.set(nameBytes, 30);
+    parts.push(local, data);
+
+    const cen = new Uint8Array(46 + nameBytes.length);
+    const cv = new DataView(cen.buffer);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0x0800, true);
+    cv.setUint16(10, 0, true);
+    cv.setUint16(12, dt.t, true);
+    cv.setUint16(14, dt.d, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, data.length, true);
+    cv.setUint32(24, data.length, true);
+    cv.setUint16(28, nameBytes.length, true);
+    cv.setUint32(42, offset, true);
+    cen.set(nameBytes, 46);
+    central.push(cen);
+    offset += local.length + data.length;
+  });
+  const centralSize = central.reduce((a, c) => a + c.length, 0);
+  const end = new Uint8Array(22);
+  const ev = new DataView(end.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(8, files.length, true);
+  ev.setUint16(10, files.length, true);
+  ev.setUint32(12, centralSize, true);
+  ev.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, end], { type: 'application/zip' });
+}
+
+/* ---------- xlsx read (sheet 1) ---------- */
+async function parseXlsx(arrayBuffer) {
+  const zip = await readZip(arrayBuffer);
+  const dec = new TextDecoder();
+  const sharedXml = zip['xl/sharedStrings.xml'] ? dec.decode(zip['xl/sharedStrings.xml']) : '';
+  const shared = [];
+  if (sharedXml) {
+    const doc = new DOMParser().parseFromString(sharedXml, 'application/xml');
+    Array.from(doc.getElementsByTagName('si')).forEach(si => {
+      shared.push(Array.from(si.getElementsByTagName('t')).map(t => t.textContent).join(''));
+    });
+  }
+  const sheetName = Object.keys(zip).find(n => /^xl\/worksheets\/sheet1\.xml$/.test(n)) ||
+    Object.keys(zip).find(n => /^xl\/worksheets\/.+\.xml$/.test(n));
+  if (!sheetName) throw new Error('No worksheet found in the workbook');
+  const doc = new DOMParser().parseFromString(dec.decode(zip[sheetName]), 'application/xml');
+  const rows = [];
+  Array.from(doc.getElementsByTagName('row')).forEach(rowEl => {
+    const arr = [];
+    Array.from(rowEl.getElementsByTagName('c')).forEach(c => {
+      const ref = c.getAttribute('r') || '';
+      const letters = ref.replace(/[0-9]/g, '');
+      let idx = 0;
+      for (let i = 0; i < letters.length; i++) idx = idx * 26 + (letters.charCodeAt(i) - 64);
+      idx = Math.max(0, idx - 1);
+      const v = c.getElementsByTagName('v')[0];
+      const isT = c.getElementsByTagName('is')[0];
+      let val = '';
+      if (c.getAttribute('t') === 's' && v) val = shared[Number(v.textContent)] || '';
+      else if (isT) val = Array.from(isT.getElementsByTagName('t')).map(t => t.textContent).join('');
+      else if (v) val = v.textContent;
+      arr[idx] = val;
+    });
+    rows.push(Array.from(arr, x => x == null ? '' : x));
+  });
+  return rows;
+}
+
+/* ---------- csv parse ---------- */
+function parseCsv(text) {
+  text = text.replace(/^\uFEFF/, '');
+  const firstLine = text.slice(0, Math.max(0, text.indexOf('\n')));
+  const counts = [',', ';', '\t'].map(d => [d, (firstLine.match(new RegExp('\\' + d, 'g')) || []).length]);
+  counts.sort((a, b) => b[1] - a[1]);
+  const delim = counts[0][1] > 0 ? counts[0][0] : ',';
+  const rows = [];
+  let row = [], field = '', inQ = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inQ) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') { field += '"'; i++; }
+        else inQ = false;
+      } else field += ch;
+    } else if (ch === '"') inQ = true;
+    else if (ch === delim) { row.push(field); field = ''; }
+    else if (ch === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
+    else if (ch === '\r') { /* skip */ }
+    else field += ch;
+  }
+  if (field.length || row.length) { row.push(field); rows.push(row); }
+  return rows.filter(r => r.some(c => String(c).trim() !== ''));
+}
+
+function normModule(v, object) {
+  const s = String(v || '').toUpperCase().trim();
+  const map = { 'FINANCE': 'FI', 'CONTROLLING': 'CO', 'MATERIALS MANAGEMENT': 'MM', 'SALES': 'SD', 'SALES AND DISTRIBUTION': 'SD', 'PRODUCTION': 'PP', 'WAREHOUSE': 'WM', 'HUMAN RESOURCES': 'HR', 'HCM': 'HR', 'BASIS': 'BASIS', 'BC': 'BASIS', 'CROSS': 'BASIS', 'ABAP': 'BASIS' };
+  if (MODULE_DEFS.some(m => m.code === s)) return s;
+  if (map[s]) return map[s];
+  const obj = String(object || '').toUpperCase();
+  const m = obj.match(/^Z([A-Z]{2,3})_/);
+  if (m) {
+    if (m[1] === 'BASIS') return 'BASIS';
+    if (MODULE_DEFS.some(x => x.code === m[1])) return m[1];
+  }
+  return 'BASIS';
+}
+function normPri(v) {
+  const s = String(v || '').toUpperCase();
+  if (/(^|[^0-9])P?1([^0-9]|$)|CRIT|HIGH/.test(s)) return 1;
+  if (/(^|[^0-9])P?2([^0-9]|$)|MED/.test(s)) return 2;
+  return 3;
+}
+
+function rowsToFindings(rows, sourceName) {
+  if (!rows.length) return [];
+  const head = rows[0].map(h => String(h).toLowerCase().trim());
+  const find = (...keys) => head.findIndex(h => keys.some(k => h.includes(k)));
+  const idx = {
+    object: find('object', 'program', 'report', 'name'),
+    module: find('module', 'component', 'area', 'application'),
+    check: find('check', 'finding', 'message', 'text', 'description'),
+    pri: find('priority', 'severity', 'prio', 'rank'),
+    ref: find('simplification', 'note', 'reference', 'sap note'),
+    line: find('line', 'row')
+  };
+  const hasHeader = idx.object >= 0 || idx.check >= 0 || idx.pri >= 0;
+  const body = hasHeader ? rows.slice(1) : rows;
+  const pos = hasHeader ? idx : { object: 0, module: 1, check: 2, pri: 3, ref: 4, line: 5 };
+  const out = [];
+  body.forEach((r, n) => {
+    const object = String(r[pos.object >= 0 ? pos.object : 0] || '').trim();
+    const check = String(r[pos.check >= 0 ? pos.check : 2] || '').trim();
+    if (!object && !check) return;
+    const module = normModule(pos.module >= 0 ? r[pos.module] : '', object);
+    const pri = normPri(pos.pri >= 0 ? r[pos.pri] : '');
+    const refRaw = String(pos.ref >= 0 ? (r[pos.ref] || '') : '').trim();
+    const ref = refRaw || 'Imported ATC export';
+    const text = (check + ' ' + refRaw).toLowerCase();
+    const auto = /konv|matnr|material number length|mb11|order by|hard.?coded/.test(text) && pri < 3;
+    out.push({
+      id: 'I-' + Date.now().toString(36) + '-' + n,
+      object: object || 'UNKNOWN_OBJECT', module, check: check || 'ATC finding (no description)',
+      short: (check || 'ATC finding').slice(0, 46),
+      si: 'Imported ATC finding — ' + (refRaw || 'see source export'),
+      ref, pri, auto, source: sourceName
+    });
+  });
+  return out;
+}
+
+/* ---------- remediation engine (generic) ---------- */
+function genericRemediate(src) {
+  let out = src;
+  const notes = [];
+  const before = src;
+
+  if (/\bkonv\b/i.test(out)) {
+    out = out.replace(/\bkonv\b/gi, 'prcd_elements');
+    notes.push({ title: 'KONV replaced by PRCD_ELEMENTS', ref: 'SAP Note 2267308 · SD pricing data model', detail: 'Obsolete pricing table access rewritten to PRCD_ELEMENTS. Verify field names against the target release.', type: 'auto', tags: ['P1', 'Auto-fix', 'Table'] });
+  }
+  if (/'MB11'/i.test(out) || /CALL TRANSACTION 'MB11'/i.test(out)) {
+    out = out.replace(/CALL TRANSACTION 'MB11'/gi, "CALL TRANSACTION 'MIGO'");
+    notes.push({ title: 'Obsolete transaction MB11 replaced', ref: 'Simplification List · MM-IM', detail: 'Dialog transaction pointed at MIGO. Validate the screen flow and default parameters manually.', type: 'auto', tags: ['P2', 'Auto-fix'] });
+  }
+  if (/TYPE c LENGTH 18\b/i.test(out) || /\(\s*18\s*\)\s*TYPE c/i.test(out)) {
+    out = out.replace(/TYPE c LENGTH 18\b/gi, 'TYPE matnr');
+    out = out.replace(/\(\s*18\s*\)\s*TYPE c/gi, 'TYPE matnr');
+    notes.push({ title: 'Material number length extended to 40', ref: 'Simplification List · Cross-topic', detail: 'Hard-coded 18-character field replaced with the MATNR data type.', type: 'auto', tags: ['P1', 'Auto-fix'] });
+  }
+  if (/\bstrlen\s*\([^)]*matnr[^)]*\)\s*<>\s*18/i.test(out)) {
+    out = out.replace(/(\bstrlen\s*\(\s*[a-z_]*matnr[a-z_]*\s*\)\s*<>\s*)18/gi, '$1 40');
+    notes.push({ title: 'Hard-coded material length check', ref: 'Simplification List · Cross-topic', detail: 'Length comparison adjusted to 40 characters; prefer an initial-value check.', type: 'auto', tags: ['P1', 'Auto-fix'] });
+  }
+  if (/\bvbuk\b|\bvbup\b/i.test(out)) {
+    notes.push({ title: 'VBUK / VBUP status tables removed', ref: 'Simplification List · SD status tables', detail: 'Table access flagged. VBUK is no longer filled — read status fields from VBAK / VBAP / LIKP and obtain functional sign-off.', type: 'review', tags: ['P1', 'Manual review'] });
+  }
+  if (/\bselect\b/i.test(out) && !/\border by\b/i.test(out)) {
+    notes.push({ title: 'SELECT without ORDER BY', ref: 'ATC check · SELECT_ORDER', detail: 'Result order is not deterministic. Add ORDER BY on the primary key before the loop.', type: 'review', tags: ['P3', 'Manual review'] });
+  }
+  if (/HEADER LINE/i.test(out)) {
+    notes.push({ title: 'Obsolete internal table HEADER LINE', ref: 'ABAP release 7.40+', detail: 'Remove the implicit header line and use a work area or field symbol in the LOOP.', type: 'review', tags: ['Manual review'] });
+  }
+  if (out === before) {
+    notes.push({ title: 'No deterministic rule matched', ref: 'Manual assessment required', detail: 'The rule pack could not transform this file automatically. Review the ATC findings and adapt the code by hand.', type: 'review', tags: ['Manual review'] });
+  }
+  return { code: out, notes };
+}
+
+/* ---------- line diff ---------- */
+function diffLines(a, b) {
+  const A = String(a).split('\n'), B = String(b).split('\n');
+  const n = A.length, m = B.length;
+  const dp = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) {
+    for (let j = m - 1; j >= 0; j--) {
+      dp[i][j] = A[i] === B[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    }
+  }
+  const out = [];
+  let i = 0, j = 0;
+  while (i < n && j < m) {
+    if (A[i] === B[j]) { out.push({ t: 'same', text: A[i] }); i++; j++; }
+    else if (dp[i + 1][j] >= dp[i][j + 1]) { out.push({ t: 'del', text: A[i] }); i++; }
+    else { out.push({ t: 'add', text: B[j] }); j++; }
+  }
+  while (i < n) out.push({ t: 'del', text: A[i++] });
+  while (j < m) out.push({ t: 'add', text: B[j++] });
+  return out;
+}
+
+function guessFileMeta(name) {
+  const base = name.split('/').pop().replace(/\.(abap|txt)$/i, '');
+  const m = base.toUpperCase().match(/^Z([A-Z]{2,3})_/);
+  const module = m && MODULE_DEFS.some(d => d.code === m[1]) ? m[1] : normModule('', base);
+  return { object: base, module, type: 'UPLOAD', id: 'UP-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6) };
+}
+
+/* ============================================================
+   RENDER · navigation, dashboard, import center
+   ============================================================ */
+
+function toast(title, detail, type) {
+  type = type || 'ok';
+  const box = $('#toasts');
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.innerHTML = `<span class="tic">${type === 'ok' ? 'OK' : type === 'warn' ? '!' : '×'}</span>
+    <div class="tbody"><b>${esc(title)}</b>${detail ? `<span>${esc(detail)}</span>` : ''}</div>
+    <button class="tx" aria-label="Dismiss">×</button>`;
+  box.appendChild(el);
+  const kill = () => { el.style.opacity = '0'; el.style.transform = 'translateY(6px)'; setTimeout(() => el.remove(), 220); };
+  el.querySelector('.tx').addEventListener('click', kill);
+  setTimeout(kill, 5200);
+}
+
+function setView(name) {
+  state.view = name;
+  $$('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + name));
+  $$('.nav-btn').forEach(b => {
+    if (b.dataset.go === name) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
+  const titles = { dashboard: 'Executive dashboard', import: 'Manual import center', workbench: 'Remediation workbench', export: 'Manual export center' };
+  $('#crumbView').textContent = titles[name] || 'Dashboard';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (name === 'workbench') renderWorkbench();
+  if (name === 'export') renderExport();
+}
+
+/* ---------- nav ---------- */
+function renderNav() {
+  $('#navWbCount').textContent = String(state.files.length);
+  $('#navExpCount').textContent = String(Object.keys(state.approvals).length);
+  $('#footDataset').textContent = 'DATASET ' + state.dataset;
+}
+
+/* ---------- pipeline ---------- */
+function renderPipeline() {
+  const m = metrics();
+  const stages = [
+    { label: 'Scope', val: m.objects, unit: 'objects', pct: 100, cls: 'done' },
+    { label: 'ATC findings', val: m.findings, unit: 'findings', pct: 100, cls: 'done' },
+    { label: 'Triaged', val: m.findings, unit: 'classified', pct: 100, cls: 'done' },
+    { label: 'Auto-fixed', val: m.auto, unit: 'findings', pct: m.findings ? m.auto / m.findings * 100 : 0, cls: '' },
+    { label: 'Ready export', val: m.ready, unit: 'objects', pct: m.objects ? m.ready / m.objects * 100 : 0, cls: 'warn' },
+    { label: 'Exported', val: state.exportedAt ? m.approved : 0, unit: 'artifacts', pct: m.approved ? (state.exportedAt ? 100 : 0) : 0, cls: '' }
+  ];
+  $('#pipeline').innerHTML = stages.map((s, i) => `
+    <div class="pipe-cell ${s.cls}">
+      <span class="stage-mark"></span>
+      <span class="n">${String(i + 1).padStart(2, '0')}</span>
+      <div class="pipe-lab">${s.label}</div>
+      <div class="pipe-val"><b>${fmt(s.val)}</b><span>${s.unit}</span></div>
+      <div class="pipe-bar"><i style="width:${clamp(s.pct, 0, 100).toFixed(1)}%"></i></div>
+    </div>`).join('');
+}
+
+/* ---------- KPIs ---------- */
+function renderKpis() {
+  const m = metrics();
+  const active = state.impediments.filter(i => i.status !== 'resolved');
+  const crit = active.filter(i => i.sev === 'critical').length;
+  const high = active.filter(i => i.sev === 'high').length;
+  const med = active.filter(i => i.sev === 'medium').length;
+  const objSeg = [
+    ['#4a9eff', m.ready], ['#2fd39a', m.remediated], ['#f2b544', m.progress], ['#ff6470', m.blocked], ['#33475c', Math.max(0, m.objects - m.ready - m.remediated - m.progress - m.blocked)]
+  ].map(([c, v]) => `<i style="width:${(v / m.objects) * 100}%;background:${c}"></i>`).join('');
+  const maxMod = Math.max(...m.rows.map(r => r.total), 1);
+  const bars = m.rows.map(r => `<i class="${r.pct > 55 ? 'hot' : ''}" style="height:${Math.max(12, (r.total / maxMod) * 100)}%" title="${r.code}: ${r.total} objects"></i>`).join('');
+  $('#kpis').innerHTML = `
+    <article class="kpi">
+      <div class="kpi-top"><div class="kpi-lab">Custom objects<br>Z / Y namespace</div><span class="kpi-tag">SCOPE</span></div>
+      <div class="kpi-val"><b>${fmt(m.objects)}</b><small>OBJ</small></div>
+      <div class="kpi-sub"><b>${m.completion.toFixed(1)}%</b> · <b>8</b> modules</div>
+      <div class="mini-seg" aria-hidden="true">${objSeg}</div>
+    </article>
+    <article class="kpi">
+      <div class="kpi-top"><div class="kpi-lab">ATC findings<br>priority mix</div><span class="kpi-tag">ATC</span></div>
+      <div class="kpi-val"><b>${fmt(m.findings)}</b><small>TOTAL</small></div>
+      <div class="pri-chips">
+        <div class="pri-chip p1"><span>P1</span><b>${fmt(m.p1)}</b></div>
+        <div class="pri-chip p2"><span>P2</span><b>${fmt(m.p2)}</b></div>
+        <div class="pri-chip p3"><span>P3</span><b>${fmt(m.p3)}</b></div>
+      </div>
+    </article>
+    <article class="kpi ok">
+      <div class="kpi-top"><div class="kpi-lab">Auto-remediated<br>findings</div><span class="kpi-tag">RULE PACK</span></div>
+      <div class="kpi-val"><b>${m.autoPct.toFixed(1)}</b><small>%</small></div>
+      <div class="kpi-sub"><b>${fmt(m.auto)}</b> of ${fmt(m.findings)} findings</div>
+      <div class="mini-seg" style="margin-top:12px"><i style="width:${m.autoPct}%;background:#2fd39a"></i></div>
+    </article>
+    <article class="kpi">
+      <div class="kpi-top"><div class="kpi-lab">Manual effort saved<br>estimate</div><span class="kpi-tag">HRS</span></div>
+      <div class="kpi-val"><b>${fmt(m.hours)}</b><small>H</small></div>
+      <div class="kpi-sub"><b>2.4 h</b> / auto-fix</div>
+      <div class="mini-bars" aria-hidden="true">${bars}</div>
+    </article>
+    <article class="kpi">
+      <div class="kpi-top"><div class="kpi-lab">Ready for export<br>approved artifacts</div><span class="kpi-tag">QUEUE</span></div>
+      <div class="kpi-val"><b>${fmt(m.ready)}</b><small>OBJ</small></div>
+      <div class="kpi-sub"><b>${m.approved}</b> files · ${m.ready ? ((m.ready / m.objects) * 100).toFixed(1) : '0.0'}% of scope</div>
+      <div class="mini-seg" style="margin-top:12px"><i style="width:${m.ready / m.objects * 100}%;background:#4a9eff"></i></div>
+    </article>
+    <article class="kpi warn">
+      <div class="kpi-top"><div class="kpi-lab">Active impediments<br>open blockers</div><span class="kpi-tag">RISK</span></div>
+      <div class="kpi-val"><b>${fmt(m.activeImp)}</b><small>OPEN</small></div>
+      <div class="kpi-sub"><b>${crit}</b> crit · <b>${high}</b> high · <b>${med}</b> med</div>
+      <div class="kpi-dots" aria-hidden="true">
+        ${Array.from({ length: crit }).map(() => '<span class="sev-dot" style="background:#ff6470;box-shadow:0 0 5px rgba(255,100,112,.5)"></span>').join('')}
+        ${Array.from({ length: high }).map(() => '<span class="sev-dot" style="background:#f2b544"></span>').join('')}
+        ${Array.from({ length: med }).map(() => '<span class="sev-dot" style="background:#4a9eff"></span>').join('')}
+      </div>
+    </article>`;
+}
+
+/* ---------- module tracker ---------- */
+function renderModules() {
+  const rows = moduleRows();
+  const focus = state.focusModule;
+  $('#modRows').innerHTML = rows.map(r => {
+    const p = (v) => (v / r.total) * 100;
+    return `<button class="modrow ${focus === r.code ? 'on' : ''}" data-module="${r.code}" aria-pressed="${focus === r.code}" title="Focus ${r.code} findings and blockers">
+      <span class="modcode">${r.code}</span>
+      <span class="modname">${esc(r.name)}</span>
+      <span class="modbar" aria-hidden="true">
+        <i style="width:${p(r.ready)}%;background:#4a9eff"></i>
+        <i style="width:${p(r.remediated)}%;background:#2fd39a"></i>
+        <i style="width:${p(r.progress)}%;background:#f2b544"></i>
+        <i style="width:${p(r.blocked)}%;background:#ff6470"></i>
+        <i style="width:${p(r.idle)}%;background:#33475c"></i>
+      </span>
+      <span class="modpct">${r.pct.toFixed(0)}%</span>
+      <span class="modtot">${r.total}</span>
+    </button>`;
+  }).join('');
+
+  $('#modTableBody').innerHTML = rows.map(r => `
+    <tr>
+      <td><span class="mono" style="color:#a9bfd3;font-size:10.5px">${r.code}</span> <span style="color:#8398ac;font-size:11px;margin-left:5px">${esc(r.name)}</span></td>
+      <td class="num">${r.total}</td>
+      <td class="num" style="color:#a8d6ff">${r.ready}</td>
+      <td class="num" style="color:#8fe3c4">${r.remediated}</td>
+      <td class="num" style="color:#f0cd8a">${r.progress}</td>
+      <td class="num" style="color:#ff9aa2">${r.blocked}</td>
+      <td class="num muted">${r.idle}</td>
+      <td><div class="pct-cell"><span class="pct-rail"><i style="width:${r.pct}%"></i></span><b>${r.pct.toFixed(0)}%</b></div></td>
+    </tr>`).join('');
+
+  $('#modFocusLabel').textContent = focus ? `${focus} focused · click again to clear` : 'All modules · click a bar to focus';
+}
+
+/* ---------- readiness / top findings ---------- */
+function renderReadiness() {
+  const m = metrics();
+  const pct = m.objects ? (m.ready / m.objects) * 100 : 0;
+  const c = 314.16;
+  $('#ringFg').setAttribute('stroke-dashoffset', String(c - (clamp(pct, 0, 100) / 100) * c));
+  $('#ringPct').textContent = pct.toFixed(0) + '%';
+  $('#rsApproved').textContent = String(m.approved);
+  $('#rsReview').textContent = String(m.remediated);
+  $('#rsBlocked').textContent = String(m.blocked);
+  $('#rsHours').textContent = fmt(m.hours) + ' h';
+  $('#readyNote').textContent = state.approvals && Object.keys(state.approvals).length ? 'LIVE · UPDATED' : 'LIVE';
+}
+
+function renderTopFindings() {
+  const groups = {};
+  state.findings.forEach(f => {
+    const key = f.short || f.check;
+    groups[key] = groups[key] || { short: key, count: 0, ref: f.ref, auto: 0, pri: f.pri };
+    groups[key].count++;
+    if (f.auto) groups[key].auto++;
+  });
+  const list = Object.values(groups).sort((a, b) => b.count - a.count).slice(0, 5);
+  const max = Math.max(...list.map(x => x.count), 1);
+  $('#topFindings').innerHTML = list.map(g => `
+    <div class="find-item">
+      <div class="find-top">
+        <span class="find-name">${esc(g.short)}</span>
+        <span class="find-count">${g.count}</span>
+      </div>
+      <div class="find-meta"><span class="find-ref">${esc(g.ref)}</span><span class="tag ${g.auto ? 'g' : 'a'}" style="margin-left:auto">${g.auto ? Math.round(g.auto / g.count * 100) + '% auto' : 'manual'}</span></div>
+      <div class="find-bar"><i style="width:${(g.count / max) * 100}%"></i></div>
+    </div>`).join('') || '<div class="empty"><b>No findings loaded</b><span>Import an ATC export to populate this list.</span></div>';
+}
+
+/* ---------- impediments ---------- */
+const SEV_LABEL = { critical: 'Critical', high: 'High', medium: 'Medium' };
+const ST_LABEL = { open: 'Open', mitigating: 'Mitigating', resolved: 'Resolved' };
+
+function renderImpediments() {
+  const f = state.filters;
+  let list = state.impediments.slice();
+  if (f.sev !== 'all') list = list.filter(i => i.sev === f.sev);
+  if (f.ist !== 'all') list = list.filter(i => i.status === f.ist);
+  if (f.module !== 'all') list = list.filter(i => i.module === f.module);
+  list.sort((a, b) => {
+    const rank = { critical: 0, high: 1, medium: 2 };
+    if (a.status === 'resolved' && b.status !== 'resolved') return 1;
+    if (b.status === 'resolved' && a.status !== 'resolved') return -1;
+    return (rank[a.sev] - rank[b.sev]) || (b.age - a.age);
+  });
+
+  $$('#impFilters .chip[data-sev]').forEach(c => c.classList.toggle('on', c.dataset.sev === f.sev));
+  $$('#impFilters .chip[data-ist]').forEach(c => c.classList.toggle('on', c.dataset.ist === f.ist));
+  $('#impModule').value = f.module;
+  const active = state.impediments.filter(i => i.status !== 'resolved').length;
+  $('#impCount').textContent = `${list.length} ITEM${list.length === 1 ? '' : 'S'} · ${active} ACTIVE`;
+  $('#impNote').textContent = `${active} ACTIVE`;
+
+  $('#impBody').innerHTML = list.map(i => `
+    <tr>
+      <td><span class="sev ${i.sev}">${SEV_LABEL[i.sev]}</span></td>
+      <td>
+        <div class="imp-title">${esc(i.title)}</div>
+        <div class="imp-detail">${esc(i.detail)}</div>
+        <div class="imp-id" style="margin-top:4px">${i.id} · OPEN ${i.age}D · ${esc(i.module)}</div>
+      </td>
+      <td><span class="modcode" style="display:inline-block;padding:3px 7px">${i.module}</span></td>
+      <td><span class="owner"><span class="avatar">${esc(i.initials)}</span><span>${esc(i.owner)}</span></span></td>
+      <td>
+        <button class="status-btn" data-cyc="${i.id}" title="Cycle status: open → mitigating → resolved">
+          <span class="st ${i.status}"><i></i>${ST_LABEL[i.status]}</span>
+        </button>
+      </td>
+      <td style="text-align:right">
+        <span class="toggle-mini ${i.status !== 'resolved' ? 'on' : ''}" data-cyc="${i.id}" role="button" tabindex="0" aria-label="Toggle resolved state for ${esc(i.title)}" title="Toggle resolved"></span>
+      </td>
+    </tr>`).join('') || `<tr><td colspan="6"><div class="empty" style="padding:22px"><b>No blockers match this filter</b><span>Clear the severity, status or module filter.</span></div></td></tr>`;
+}
+
+/* ---------- import center ---------- */
+function renderImport() {
+  const findings = state.findings;
+  const objects = new Set(findings.map(f => f.object));
+  const mods = new Set(findings.map(f => f.module));
+  $('#imFindings').textContent = fmt(findings.length);
+  $('#imObjects').textContent = fmt(objects.size);
+  $('#imModules').textContent = fmt(mods.size);
+  $('#imAuto').innerHTML = `${fmt(findings.filter(f => f.auto).length)} <small>findings</small>`;
+
+  const q = state.findFilters.q.toLowerCase();
+  let list = findings.slice();
+  if (state.findFilters.pri !== 'all') list = list.filter(f => f.pri === Number(state.findFilters.pri));
+  if (state.findFilters.module !== 'all') list = list.filter(f => f.module === state.findFilters.module);
+  if (q) list = list.filter(f => (f.object + ' ' + f.check + ' ' + f.ref).toLowerCase().includes(q));
+  $('#findNote').textContent = `${list.length} OF ${findings.length}`;
+  const shown = list.slice(0, 120);
+  $('#findingsBody').innerHTML = shown.map(f => `
+    <tr>
+      <td class="obj" title="${esc(f.object)}">${esc(f.object)}</td>
+      <td><span class="mono" style="color:#7f97ac;font-size:9.5px">${f.module}</span></td>
+      <td>
+        <div style="color:#cfdeeb;font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(f.check)}</div>
+        <div class="sub" style="color:#657c90;font-size:10px;margin-top:2px" title="${esc(f.si)}">${esc(f.si)} <span style="color:#4f6a80">·</span> <span style="color:#71899e">${esc(f.ref)}</span></div>
+      </td>
+      <td class="center"><span class="sev ${f.pri === 1 ? 'critical' : f.pri === 2 ? 'high' : 'medium'}">P${f.pri}</span></td>
+      <td><span class="mono" style="font-size:9px;color:#5f778c;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(f.source)}">${esc(f.source)}</span></td>
+    </tr>`).join('') || `<tr><td colspan="5"><div class="empty" style="padding:24px"><b>No findings match</b><span>Adjust the search or filters.</span></div></td></tr>`;
+  if (list.length > shown.length) {
+    $('#findingsBody').innerHTML += `<tr><td colspan="5"><div style="padding:9px 10px;font:400 9.5px var(--mono);color:#5f768b">SHOWING ${shown.length} OF ${list.length} — NARROW THE FILTER TO SEE MORE</div></td></tr>`;
+  }
+
+  const uploads = state.files.filter(f => f.uploaded && !f.removed);
+  $('#srcCount').textContent = uploads.length + ' FILE' + (uploads.length === 1 ? '' : 'S');
+  $('#srcFilesList').innerHTML = uploads.length ? uploads.map(f => `
+    <div class="appr-row" style="padding:8px 8px">
+      <span class="appr-ic" style="border-color:#253a4d;background:#0d1925;color:#8fb4d2">${f.module.slice(0, 2)}</span>
+      <div class="appr-main">
+        <div class="appr-name">${esc(f.name)}</div>
+        <div class="appr-meta">${f.lines} lines · ${esc(f.object)}</div>
+      </div>
+      <button class="btn small ghost" data-open-file="${f.id}">Open</button>
+    </div>`).join('') : `<div class="empty" style="padding:18px 10px"><b>No source imported</b><span>The workbench already carries 3 sample ECC programs.</span></div>`;
+
+  const atc = state.lastAtcImport;
+  $('#atcStatus').innerHTML = atc ? `<span class="file-pill"><b>${esc(atc.name)}</b><span>${atc.rows} rows · ${atc.matched} findings</span></span>` : 'No ATC export loaded in this session.';
+  const src = state.lastSrcImport;
+  $('#srcStatus').innerHTML = src ? `<span class="file-pill"><b>${esc(src.name)}</b><span>${src.count} source files added</span></span>` : 'No source archive loaded in this session.';
+}
+
+function renderNextActions() {
+  const m = metrics();
+  const crit = state.impediments.filter(i => i.status !== 'resolved' && i.sev === 'critical').length;
+  const pending = state.files.filter(f => !state.approvals[f.id]).length;
+  const items = [
+    { act: 'blockers', num: '01', title: `Resolve ${crit} critical impediment${crit === 1 ? '' : 's'}`, sub: 'Risk register · owner assignment and sign-off required' },
+    { act: 'workbench', num: '02', title: `Approve ${pending} workbench file${pending === 1 ? '' : 's'}`, sub: `${fmt(m.remediated)} objects remediated · review pending` },
+    { act: 'export', num: '03', title: `Export ${m.approved} approved artifact${m.approved === 1 ? '' : 's'}`, sub: 'Manual package · abapGit ready' },
+    { act: 'import', num: '04', title: 'Import next ATC batch', sub: 'CSV / XLSX · parsed offline in this tab' }
+  ];
+  $('#nextActions').innerHTML = items.map(i => `
+    <button class="next-row" data-act="${i.act}">
+      <span class="next-num">${i.num}</span>
+      <span class="next-main"><b>${esc(i.title)}</b><span>${esc(i.sub)}</span></span>
+      <span class="next-go">→</span>
+    </button>`).join('');
+}
+
+function renderAll() {
+  renderNav();
+  renderPipeline();
+  renderKpis();
+  renderModules();
+  renderReadiness();
+  renderTopFindings();
+  renderNextActions();
+  renderImpediments();
+  renderImport();
+  renderWorkbench();
+  renderExport();
+}
+
+/* ============================================================
+   RENDER · workbench, export, modals
+   ============================================================ */
+
+function activeFile() { return state.files.find(f => f.id === state.activeId) || state.files[0]; }
+function fileLines(code) { return String(code || '').split('\n').length; }
+function estimateHours(f) {
+  if (f.hours) return f.hours;
+  return clamp(Math.round(fileLines(f.ecc) / 40), 2, 12);
+}
+
+function renderWorkbench() {
+  const f = activeFile();
+  if (!f) return;
+
+  $('#fileRail').innerHTML = state.files.map(x => {
+    const done = !!state.approvals[x.id];
+    return `<button class="filebtn ${x.id === state.activeId ? 'on' : ''} ${done ? 'done' : ''}" data-file="${x.id}" title="${esc(x.name)}">
+      <svg class="fic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 2h7l3 3v9H3z"/><path d="M10 2v3h3"/></svg>
+      <span class="fmeta"><span class="fname">${esc(x.name)}</span><span class="fsub">${x.module} · ${x.uploaded ? 'IMPORTED' : 'SAMPLE'} · ${fileLines(x.ecc)} L</span></span>
+      <span class="fdot"></span>
+    </button>`;
+  }).join('');
+
+  $('#fileSelect').innerHTML = state.files.map(x => `<option value="${x.id}" ${x.id === state.activeId ? 'selected' : ''}>${esc(x.name)} · ${x.module}</option>`).join('');
+  $('#railCount').textContent = String(state.files.length);
+
+  if (state._renderedFile !== state.activeId) {
+    $('#legacyCode').value = f.ecc;
+    state._renderedFile = state.activeId;
+    syncGutter();
+  }
+  $('#leftTitle').textContent = f.name;
+  $('#leftLines').textContent = fileLines(f.ecc) + ' lines';
+  $('#rightTitle').textContent = f.name.replace(/\.abap$/i, '') + (f.sample ? '_S4.abap' : '_S4.abap');
+  $('#rightMeta').textContent = state.approvals[f.id] ? 'approved' : state.runs[f.id] ? (state.runs[f.id].src !== f.ecc ? 'stale · rerun' : 'diff ready') : 'not run';
+
+  renderRun(f);
+  updateWbButtons(f);
+}
+
+function renderRun(f) {
+  const run = state.runs[f.id];
+  const view = $('#resultView');
+  if (!run) {
+    view.innerHTML = `<div class="placeholder"><div class="ph-glyph">⌁</div><b>No remediation run yet</b><span>Run the simulation to apply the S/4HANA rule pack and inspect the line-level diff.</span></div>`;
+    $('#notesList').innerHTML = `<div class="empty" style="padding:22px 16px"><b>No analysis yet</b><span>Notes and references appear after the simulation.</span></div>`;
+    $('#notesNote').textContent = 'AWAITING RUN';
+    $('#runState').textContent = 'IDLE';
+    $('#runStats').innerHTML = `
+      <div class="srow"><span>Lines changed</span><b>—</b></div>
+      <div class="srow"><span>Rules applied</span><b>—</b></div>
+      <div class="srow"><span>ATC findings addressed</span><b>—</b></div>
+      <div class="srow"><span>Manual review items</span><b>—</b></div>
+      <div class="srow"><span>Est. manual effort</span><b>—</b></div>`;
+    $('#runFindings').innerHTML = '—';
+    return;
+  }
+
+  let lineNo = 0;
+  view.innerHTML = run.diff.map(d => {
+    if (d.t === 'del') return `<div class="cl del"><span class="ln"></span><span class="lc">${esc(d.text)}</span></div>`;
+    lineNo++;
+    return `<div class="cl ${d.t === 'add' ? 'add' : ''}"><span class="ln">${lineNo}</span><span class="lc">${esc(d.text)}</span></div>`;
+  }).join('');
+  view.scrollTop = 0;
+
+  const adds = run.diff.filter(d => d.t === 'add').length;
+  const dels = run.diff.filter(d => d.t === 'del').length;
+  const notes = run.notes;
+  const autoNotes = notes.filter(n => n.type === 'auto').length;
+  const review = notes.filter(n => n.type === 'review').length;
+  const findings = run.findings || f.findings || [];
+  const hrs = estimateHours(f);
+
+  $('#notesNote').textContent = `${notes.length} NOTE${notes.length === 1 ? '' : 'S'} · ${run.usedPrepared ? 'RULE PACK' : 'GENERIC'}`;
+  $('#notesList').innerHTML = notes.map(n => `
+    <div class="note-row">
+      <span class="note-ic ${n.type === 'review' ? 'rev' : ''}">${n.type === 'review' ? '!' : '✓'}</span>
+      <div class="note-body">
+        <div class="note-title">${esc(n.title)}</div>
+        <div class="note-ref">REF · <b>${esc(n.ref)}</b></div>
+        <div class="note-ref">${esc(n.detail)}</div>
+        <div class="note-conf">${(n.tags || []).map(t => `<span class="tag ${t.indexOf('Auto') >= 0 ? 'g' : t.indexOf('P1') === 0 ? 'b' : 'a'}">${esc(t)}</span>`).join('')}</div>
+      </div>
+    </div>`).join('') || `<div class="empty" style="padding:22px 16px"><b>No notes returned</b><span>The rule pack found nothing to change.</span></div>`;
+
+  $('#runState').textContent = 'COMPLETE';
+  $('#runStats').innerHTML = `
+    <div class="srow"><span>Lines added / removed</span><b>+${adds} / −${dels}</b></div>
+    <div class="srow"><span>Rules applied</span><b class="g">${notes.length}</b></div>
+    <div class="srow"><span>Auto vs review</span><b>${autoNotes} / <span style="color:var(--amber)">${review}</span></b></div>
+    <div class="srow"><span>ATC findings addressed</span><b class="g">${findings.length}</b></div>
+    <div class="srow"><span>Est. manual effort</span><b>${hrs} h</b></div>`;
+  $('#runFindings').innerHTML = findings.length ? findings.map(x => `
+    <div style="display:flex;gap:7px;align-items:flex-start">
+      <span class="sev ${x.pri === 1 ? 'critical' : x.pri === 2 ? 'high' : 'medium'}" style="flex:0 0 auto">P${x.pri}</span>
+      <span style="line-height:1.4;color:#9db2c5">${esc(x.check)}</span>
+    </div>`).join('') : `<span style="color:#6f869a">No linked ATC finding for this artifact. Notes are derived from the source pattern.</span>`;
+}
+
+function updateWbButtons(f) {
+  const run = state.runs[f.id];
+  const approved = !!state.approvals[f.id];
+  const btnA = $('#btnApprove');
+  const btnD = $('#btnDownload');
+  btnD.disabled = !(run || approved);
+  if (approved) {
+    btnA.disabled = true;
+    btnA.innerHTML = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.5 8.5 6 12l7.5-8"/></svg> Approved · in package`;
+  } else if (run) {
+    btnA.disabled = false;
+    btnA.innerHTML = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.5 8.5 6 12l7.5-8"/></svg> Approve &amp; queue for export`;
+  } else {
+    btnA.disabled = true;
+    btnA.innerHTML = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.5 8.5 6 12l7.5-8"/></svg> Approve &amp; queue for export`;
+  }
+}
+
+function syncGutter() {
+  const code = $('#legacyCode').value;
+  const n = fileLines(code);
+  $('#gutter').textContent = Array.from({ length: n }, (_, i) => String(i + 1)).join('\n');
+  $('#leftLines').textContent = n + ' lines';
+}
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function simulate() {
+  if (state._simulating) return;
+  const f = activeFile();
+  if (!f) return;
+  const src = $('#legacyCode').value;
+  f.ecc = src;
+  f.dirty = src !== (f.sample ? SAMPLE_CODE[f.id] : src);
+  let usedPrepared, result, diff, serverFindings = null;
+  if (API_MODE.on) {
+    usedPrepared = true;
+    try {
+      const res = await apiFetch('/api/artifacts/' + encodeURIComponent(f.id) + '/remediate', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ source: src })
+      });
+      result = {
+        code: res.code,
+        notes: res.notes.map(n => ({ title: n.title, ref: n.ref, detail: n.detail,
+          type: String(n.type).toLowerCase() === 'review' ? 'review' : 'auto',
+          tags: (n.tags || '').split(',').filter(Boolean) }))
+      };
+      diff = res.diff.map(d => ({ t: d.type, text: d.text }));
+      serverFindings = res.findings.map(mapApiFinding);
+    } catch (err) {
+      toast('API remediation failed', String(err.message || err) + ' — running the local rule pack instead.', 'warn');
+      result = genericRemediate(src);
+      diff = diffLines(src, result.code);
+      usedPrepared = false;
+    }
+  } else {
+    usedPrepared = f.sample && !f.dirty && !!f.s4;
+    result = usedPrepared ? { code: f.s4, notes: f.notes } : genericRemediate(src);
+    diff = diffLines(src, result.code);
+  }
+
+  state._simulating = true;
+  $('#btnSimulate').disabled = true;
+  const overlay = $('#simOverlay');
+  const steps = $$('#simOverlay .sim-step');
+  const bar = $('#simBar');
+  overlay.hidden = false;
+  steps.forEach(s => s.classList.remove('on', 'done'));
+  bar.style.width = '0%';
+  for (let i = 0; i < steps.length; i++) {
+    steps[i].classList.add('on');
+    await sleep(200 + i * 60);
+    steps[i].classList.add('done');
+    bar.style.width = ((i + 1) / steps.length * 100) + '%';
+  }
+  await sleep(160);
+  overlay.hidden = true;
+  state.runs[f.id] = { code: result.code, notes: result.notes, diff, src, at: Date.now(), usedPrepared, findings: serverFindings };
+  state._simulating = false;
+  $('#btnSimulate').disabled = false;
+  renderWorkbench();
+  toast('Remediation simulated', `${result.notes.length} simplification note${result.notes.length === 1 ? '' : 's'} applied to ${f.name}.`, 'ok');
+}
+
+function approveActive() {
+  const f = activeFile();
+  const run = state.runs[f.id];
+  if (!run) { toast('Nothing to approve', 'Run the simulation first.', 'warn'); return; }
+  if (state.approvals[f.id]) return;
+  if (API_MODE.on) {
+    apiFetch('/api/artifacts/' + encodeURIComponent(f.id) + '/approve', { method: 'POST' })
+      .then(() => hydrateFromApi())
+      .then(() => { renderAll(); toast('Approved and queued', `${f.name} added to the server-side export package.`, 'ok'); })
+      .catch(err => toast('Approval failed', String(err.message || err), 'err'));
+    return;
+  }
+  state.approvals[f.id] = {
+    module: f.module, name: f.name, object: f.object, hours: estimateHours(f),
+    at: new Date().toISOString(), code: run.code, notes: run.notes
+  };
+  saveState();
+  renderAll();
+  toast('Approved and queued', `${f.name} added to the export package. Dashboard metrics updated.`, 'ok');
+}
+
+function downloadActive() {
+  const f = activeFile();
+  const content = (state.approvals[f.id] && state.approvals[f.id].code) || (state.runs[f.id] && state.runs[f.id].code);
+  if (!content) { toast('Nothing to download', 'Run the simulation first.', 'warn'); return; }
+  const name = /\.abap$/i.test(f.name) ? f.name : f.name + '.abap';
+  if (API_MODE.on) {
+    window.open(apiUrl('/api/artifacts/' + encodeURIComponent(f.id) + '/download'), '_blank');
+    toast('Download requested', 'Served by the API: ' + name, 'ok');
+    return;
+  }
+  downloadText(name, content);
+  toast('ABAP file downloaded', name, 'ok');
+}
+
+/* ---------- export ---------- */
+function pkgBytes() {
+  return Object.values(state.approvals).reduce((a, f) => a + (f.code ? f.code.length : 0) + 700, 0);
+}
+
+function renderExport() {
+  const approved = Object.entries(state.approvals);
+  const m = metrics();
+  const pending = state.files.filter(f => !state.approvals[f.id]).length;
+  const pct = state.files.length ? approved.length / state.files.length * 100 : 0;
+  const circ = 251.33;
+  $('#expRing').setAttribute('stroke-dashoffset', String(circ - (clamp(pct, 0, 100) / 100) * circ));
+  $('#expRingPct').textContent = Math.round(pct) + '%';
+  $('#expApproved').textContent = String(approved.length);
+  $('#expPending').textContent = String(pending);
+  $('#expHours').textContent = fmt(m.approvedHours) + ' h';
+  $('#pkgCount').textContent = String(approved.length);
+  $('#pkgSize').textContent = (pkgBytes() / 1024).toFixed(1) + ' KB';
+  $('#pkgStamp').textContent = dateCompact();
+  $('#expStatus').textContent = state.exportedAt ? 'EXPORTED ' + new Date(state.exportedAt).toISOString().slice(0, 10) : approved.length ? 'READY' : 'DRAFT';
+  $('#apprNote').textContent = approved.length + ' FILE' + (approved.length === 1 ? '' : 'S');
+  $('#btnManifest').disabled = approved.length === 0;
+
+  $('#apprList').innerHTML = approved.length ? approved.map(([id, a]) => `
+    <div class="appr-row">
+      <span class="appr-ic">ABAP</span>
+      <div class="appr-main">
+        <div class="appr-name">${esc(a.name)}</div>
+        <div class="appr-meta">${esc(a.module)} · ${a.notes ? a.notes.length : 0} notes · ${a.hours || 0} h saved · ${new Date(a.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</div>
+      </div>
+      <button class="btn small ghost" data-dl="${id}" title="Download ${esc(a.name)}">.abap</button>
+    </div>`).join('') : `<div class="empty" style="padding:28px 18px"><b>Nothing approved yet</b><span>Approve remediated files in the workbench to build the package.</span></div>`;
+}
+
+function buildManifest() {
+  const artifacts = Object.entries(state.approvals).map(([id, a]) => ({
+    file: `src/${a.module}/${a.name}`,
+    object: a.object,
+    module: a.module,
+    approvedAt: a.at,
+    hoursSaved: a.hours || 0,
+    references: (a.notes || []).map(n => n.ref).filter((v, i, arr) => arr.indexOf(v) === i)
+  }));
+  return {
+    package: `ZCC_W1_REMEDIATION_${dateCompact()}.zip`,
+    generatedAt: new Date().toISOString(),
+    dataset: state.dataset,
+    phase: 'Phase 1 — standalone / manual import & export',
+    target: 'SAP S/4HANA 2023 FPS02',
+    importMode: 'abapGit or manual transport of copies',
+    summary: {
+      artifacts: artifacts.length,
+      modules: [...new Set(artifacts.map(a => a.module))],
+      hoursSaved: artifacts.reduce((x, a) => x + a.hoursSaved, 0),
+      notesApplied: Object.values(state.approvals).reduce((x, a) => x + (a.notes ? a.notes.length : 0), 0)
+    },
+    artifacts
+  };
+}
+
+function buildNotesCsv() {
+  const rows = [['File', 'Module', 'Note', 'Reference', 'Type', 'Detail']];
+  Object.values(state.approvals).forEach(a => {
+    (a.notes || []).forEach(n => rows.push([a.name, a.module, n.title, n.ref, n.type, n.detail]));
+  });
+  return toCsv(rows);
+}
+
+function progressReport() {
+  const m = metrics();
+  const rows = [];
+  rows.push(['S/4HANA ABAP Remediation — Progress & Impediment Report']);
+  rows.push(['Generated', new Date().toISOString(), 'Dataset', state.dataset, 'Target', 'S/4HANA 2023 FPS02']);
+  rows.push([]);
+  rows.push(['PROGRAM SUMMARY']);
+  rows.push(['Metric', 'Value']);
+  rows.push(['Custom objects (Z/Y)', m.objects]);
+  rows.push(['ATC findings', m.findings]);
+  rows.push(['  Priority 1', m.p1]);
+  rows.push(['  Priority 2', m.p2]);
+  rows.push(['  Priority 3', m.p3]);
+  rows.push(['Auto-remediated findings', m.auto]);
+  rows.push(['Auto-remediated %', m.autoPct.toFixed(1) + '%']);
+  rows.push(['Manual effort saved (hours, est.)', m.hours]);
+  rows.push(['Ready for export (objects)', m.ready]);
+  rows.push(['Approved artifacts', m.approved]);
+  rows.push(['Active impediments', m.activeImp]);
+  rows.push(['Overall completion %', m.completion.toFixed(1) + '%']);
+  rows.push([]);
+  rows.push(['MODULE SUMMARY']);
+  rows.push(['Module', 'Objects', 'Ready for export', 'Remediated', 'In progress', 'Blocked', 'Not started', 'Completion %']);
+  m.rows.forEach(r => rows.push([r.code, r.total, r.ready, r.remediated, r.progress, r.blocked, r.idle, r.pct.toFixed(1) + '%']));
+  rows.push(['TOTAL', m.objects, m.ready, m.remediated, m.progress, m.blocked, m.objects - m.ready - m.remediated - m.progress - m.blocked, m.completion.toFixed(1) + '%']);
+  rows.push([]);
+  rows.push(['OPEN IMPEDIMENTS']);
+  rows.push(['Severity', 'Impediment', 'Module', 'Owner', 'Status', 'Age (days)', 'Detail']);
+  state.impediments.filter(i => i.status !== 'resolved').forEach(i => rows.push([SEV_LABEL[i.sev], i.title, i.module, i.owner, ST_LABEL[i.status], i.age, i.detail]));
+  return toCsv(rows);
+}
+
+function impedimentReport() {
+  const rows = [['Severity', 'ID', 'Impediment', 'Module', 'Owner', 'Status', 'Age (days)', 'Detail']];
+  state.impediments.forEach(i => rows.push([SEV_LABEL[i.sev], i.id, i.title, i.module, i.owner, ST_LABEL[i.status], i.age, i.detail]));
+  return toCsv(rows);
+}
+
+function findingsReport() {
+  const rows = [['Object', 'Module', 'Finding', 'Priority', 'Simplification item', 'Reference', 'Auto-fix candidate', 'Source']];
+  state.findings.forEach(f => rows.push([f.object, f.module, f.check, 'P' + f.pri, f.si, f.ref, f.auto ? 'Yes' : 'No', f.source]));
+  return toCsv(rows);
+}
+
+function atcTemplate() {
+  const rows = [
+    ['Object', 'Type', 'Module', 'Finding', 'Priority', 'Simplification Item / Note', 'Line'],
+    ['ZFI_AP_AGING_REPORT', 'PROG', 'FI', 'Direct read of the BSEG line item table', '1', 'Simplification List · FI — BSEG replaced by ACDOCA', '142'],
+    ['ZSD_PRICING_AUDIT', 'PROG', 'SD', 'Direct read of the KONV condition table', '1', 'SAP Note 2267308 — KONV replaced by PRCD_ELEMENTS', '58'],
+    ['ZMM_GOODS_MOVEMENT', 'PROG', 'MM', 'Call of obsolete transaction MB11', '2', 'Simplification List · MM-IM — use MIGO', '76'],
+    ['ZMM_STOCK_OVERVIEW', 'PROG', 'MM', 'Hard-coded material number length of 18 characters', '1', 'Material number field length extension to 40', '33'],
+    ['ZSD_ORDER_CONFIRM', 'PROG', 'SD', 'Access to VBUK / VBUP document status tables', '1', 'Simplification List · SD — status tables removed', '91'],
+    ['ZCC_JOB_MONITOR', 'CLAS', 'BASIS', 'SELECT statement without ORDER BY clause', '3', 'ATC check · SELECT_ORDER', '204']
+  ];
+  return toCsv(rows);
+}
+
+function buildREADME() {
+  return `# S/4HANA ABAP Remediation Package
+
+Generated: ${new Date().toISOString()}
+Dataset: ${state.dataset}
+Target: SAP S/4HANA 2023 FPS02 (RISE)
+Mode: Phase 1 — standalone manual import / export
+
+## Contents
+
+- /src/<MODULE>/*.abap — approved remediation artifacts
+- /manifest.json — artifact ledger, references and approver timestamps
+- /remediation-notes.csv — simplification notes applied per file
+- /progress-report.csv — module status and open impediments
+- /README.md — this file
+
+## Manual import
+
+1. Review manifest.json and every .abap file in a development client.
+2. Import with abapGit, or create a transport of copies and attach the sources.
+3. Run ATC with the S/4HANA check variant and confirm the findings cleared.
+4. Unit test with the functional owner and release through the normal transport path.
+
+No live SAP connection was used to generate this package. Reference IDs must be
+validated against the Simplification List for your exact release.
+`;
+}
+
+function exportRunbook() {
+  downloadText('S4HANA_MANUAL_IMPORT_RUNBOOK.md', buildREADME().replace('# S/4HANA ABAP Remediation Package', '# Manual import runbook — S/4HANA remediation package'));
+  toast('Runbook downloaded', 'S4HANA_MANUAL_IMPORT_RUNBOOK.md', 'ok');
+}
+
+function downloadPackage() {
+  const approved = Object.entries(state.approvals);
+  if (!approved.length) { toast('Package is empty', 'Approve at least one remediated file in the workbench.', 'warn'); return; }
+  const files = [];
+  approved.forEach(([id, a]) => {
+    files.push({ name: `src/${a.module}/${a.name}`, data: a.code || '' });
+  });
+  files.push({ name: 'manifest.json', data: JSON.stringify(buildManifest(), null, 2) });
+  files.push({ name: 'remediation-notes.csv', data: buildNotesCsv() });
+  files.push({ name: 'progress-report.csv', data: progressReport() });
+  files.push({ name: 'README.md', data: buildREADME() });
+  const blob = makeZip(files);
+  downloadBlob(`ZCC_W1_REMEDIATION_${dateCompact()}.zip`, blob);
+  state.exportedAt = new Date().toISOString();
+  saveState();
+  renderAll();
+  toast('Remediation package downloaded', `${approved.length} artifact${approved.length === 1 ? '' : 's'} · ${(blob.size / 1024).toFixed(1)} KB · manual import required.`, 'ok');
+}
+
+/* ---------- modal ---------- */
+function openModal(title, body, actions) {
+  $('#modalTitle').textContent = title;
+  $('#modalBody').innerHTML = body;
+  const foot = $('.modal-foot');
+  foot.innerHTML = (actions || []).map((a, i) => `<button class="btn ${a.cls || 'ghost'}" data-modal-act="${i}">${esc(a.label)}</button>`).join('') +
+    '<button class="btn ghost" data-modal-close>Close</button>';
+  $$('[data-modal-act]', foot).forEach(b => b.addEventListener('click', () => {
+    const a = actions[Number(b.dataset.modalAct)];
+    closeModal();
+    if (a && a.fn) a.fn();
+  }));
+  $$('[data-modal-close]', foot).forEach(b => b.addEventListener('click', closeModal));
+  $('#modalBack').classList.add('on');
+}
+function closeModal() { $('#modalBack').classList.remove('on'); }
+
+function confirmModal(title, text, label, fn) {
+  openModal(title, `<p>${text}</p>`, [{ label, cls: 'danger', fn }]);
+}
+
+/* ============================================================
+   EVENT WIRING
+   ============================================================ */
+function populateFilters() {
+  const opts = ['<option value="all">All modules</option>'].concat(MODULE_DEFS.map(m => `<option value="${m.code}">${m.code} — ${esc(m.name)}</option>`)).join('');
+  $('#impModule').innerHTML = opts;
+  $('#findModule').innerHTML = opts;
+}
+
+function focusModule(code) {
+  state.focusModule = state.focusModule === code ? null : code;
+  state.filters.module = state.focusModule || 'all';
+  renderModules();
+  renderImpediments();
+  if (state.focusModule) {
+    const panel = $('#impTable');
+    if (panel) panel.closest('.panel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+}
+
+async function handleAtcFile(file) {
+  try {
+    let rows;
+    if (/\.xlsx$/i.test(file.name)) rows = await parseXlsx(await file.arrayBuffer());
+    else rows = parseCsv(await file.text());
+    const parsed = rowsToFindings(rows, file.name);
+    if (!parsed.length) throw new Error('No findings rows found. Check the header row.');
+    const replacingSample = state.findings.every(f => f.source === 'Sample');
+    if (replacingSample) state.findings = [];
+    state.findings = state.findings.concat(parsed);
+    state.dataset = 'ZCC_IMPORT';
+    state.sourceLabel = 'IMPORTED ATC';
+    state.lastAtcImport = { name: file.name, rows: rows.length, matched: parsed.length };
+    state.findFilters = { q: '', pri: 'all', module: 'all' };
+    $('#findSearch').value = '';
+    $('#findPriority').value = 'all';
+    $('#findModule').value = 'all';
+    renderAll();
+    toast('ATC export imported', `${parsed.length} findings from ${file.name} · ${new Set(parsed.map(p => p.module)).size} modules detected.`, 'ok');
+  } catch (err) {
+    toast('Could not read ATC file', String(err.message || err), 'err');
+  }
+}
+
+function addSourceFile(name, code) {
+  if (state.files.length >= 43) return false;
+  let baseName = name.replace(/\\/g, '/').split('/').pop();
+  if (!/\.(abap|txt)$/i.test(baseName)) baseName += '.abap';
+  let unique = baseName;
+  let n = 2;
+  while (state.files.some(f => f.name === unique)) {
+    unique = baseName.replace(/\.(abap|txt)$/i, '') + '_' + n + '.abap';
+    n++;
+  }
+  const meta = guessFileMeta(unique);
+  state.files.push({
+    id: meta.id, name: unique, object: meta.object, type: 'UPLOAD', module: meta.module,
+    title: 'Imported source', ecc: code, s4: null, sample: false, uploaded: true,
+    hours: clamp(Math.round(fileLines(code) / 40), 2, 12), notes: [], findings: [], dirty: false
+  });
+  return true;
+}
+
+async function handleSrcFiles(fileList) {
+  let added = 0;
+  let skipped = 0;
+  for (const file of fileList) {
+    try {
+      if (/\.zip$/i.test(file.name)) {
+        const zip = await readZip(await file.arrayBuffer());
+        for (const [path, data] of Object.entries(zip)) {
+          if (/\.(abap|txt)$/i.test(path) && !path.includes('__MACOSX') && !path.split('/').pop().startsWith('.')) {
+            const text = new TextDecoder('utf-8').decode(data);
+            if (text.trim()) {
+              if (addSourceFile(path, text)) added++; else skipped++;
+            }
+          }
+        }
+        state.lastSrcImport = { name: file.name, count: added };
+      } else if (/\.(abap|txt)$/i.test(file.name)) {
+        const text = await file.text();
+        if (addSourceFile(file.name, text)) added++; else skipped++;
+        state.lastSrcImport = { name: file.name, count: added };
+      } else skipped++;
+    } catch (err) {
+      toast('Could not read ' + file.name, String(err.message || err), 'err');
+    }
+  }
+  if (added) {
+    const last = state.files[state.files.length - 1];
+    state.activeId = last.id;
+    renderAll();
+    toast('Source added', `${added} file${added === 1 ? '' : 's'} added to the workbench${skipped ? ' · ' + skipped + ' skipped' : ''}.`, 'ok');
+  } else {
+    toast('No ABAP sources found', 'Supported formats: .abap, .txt or a .zip abapGit export.', 'warn');
+  }
+}
+
+function resetApp(keepView) {
+  if (API_MODE.on) {
+    apiFetch('/api/sample/reset', { method: 'POST' })
+      .then(() => hydrateFromApi())
+      .then(() => { renderAll(); setView(keepView || 'dashboard');
+        toast('Sample dataset reloaded', 'Server reseeded · figures now read from /api/dashboard.', 'ok'); })
+      .catch(err => toast('Reset failed', String(err.message || err), 'err'));
+    return;
+  }
+  const current = state.view;
+  try { localStorage.removeItem(STORE_KEY); } catch (e) { /* ignore */ }
+  Object.assign(state, buildSample());
+  state.files.forEach(f => { f.approved = false; });
+  state.approvals = {};
+  state.importedBatches = [];
+  state.exportedAt = null;
+  state.runs = {};
+  state.activeId = state.files[0].id;
+  state._renderedFile = null;
+  state.focusModule = null;
+  state.filters = { sev: 'all', ist: 'all', module: 'all' };
+  state.findFilters = { q: '', pri: 'all', module: 'all' };
+  state.lastAtcImport = null;
+  state.lastSrcImport = null;
+  $('#findSearch').value = '';
+  $('#findPriority').value = 'all';
+  $('#findModule').value = 'all';
+  renderAll();
+  setView(keepView || 'dashboard');
+  toast('Sample dataset loaded', state.objects.length + ' objects · ' + state.findings.length + ' findings · ' + state.impediments.length + ' impediments · 3 workbench files.', 'ok');
+}
+
+function wire() {
+  document.addEventListener('click', e => {
+    const next = e.target.closest('[data-act]');
+    if (next) {
+      const act = next.dataset.act;
+      if (act === 'blockers') {
+        state.filters = { sev: 'critical', ist: 'unresolved', module: 'all' };
+        state.focusModule = null;
+        state.filters.ist = 'all';
+        renderModules(); renderImpediments(); setView('dashboard');
+        setTimeout(() => { const t = $('#impTable'); if (t) t.closest('.panel').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 180);
+      } else {
+        setView(act);
+      }
+      return;
+    }
+    const go = e.target.closest('[data-go]');
+    if (go) { setView(go.dataset.go); return; }
+  });
+
+  $$('.nav-btn').forEach(b => b.addEventListener('click', () => setView(b.dataset.go)));
+
+  $('#btnSample').addEventListener('click', () => confirmModal('Reload sample dataset?', 'This replaces imported findings, approvals and impediment changes made in this browser. It cannot be undone.', 'Reload sample', () => resetApp('dashboard')));
+  $('#btnSampleRail').addEventListener('click', () => confirmModal('Reload sample dataset?', 'This replaces imported findings, approvals and impediment changes made in this browser.', 'Reload sample', () => resetApp()));
+  $('#btnSampleImport').addEventListener('click', () => resetApp('import'));
+  $('#btnSampleImport2').addEventListener('click', () => resetApp('import'));
+  $('#btnAtcBrowse').addEventListener('click', e => { e.stopPropagation(); $('#atcInput').click(); });
+  $('#btnSrcBrowse').addEventListener('click', e => { e.stopPropagation(); $('#srcInput').click(); });
+  $('#dzAtc').addEventListener('click', () => $('#atcInput').click());
+  $('#dzSrc').addEventListener('click', () => $('#srcInput').click());
+  $('#dzAtc').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#atcInput').click(); } });
+  $('#dzSrc').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#srcInput').click(); } });
+  $('#atcInput').addEventListener('change', e => { if (e.target.files[0]) handleAtcFile(e.target.files[0]); e.target.value = ''; });
+  $('#srcInput').addEventListener('change', e => { if (e.target.files.length) handleSrcFiles(Array.from(e.target.files)); e.target.value = ''; });
+
+  ['dzAtc', 'dzSrc'].forEach(id => {
+    const el = $('#' + id);
+    el.addEventListener('dragover', e => { e.preventDefault(); el.classList.add('hot'); });
+    el.addEventListener('dragleave', () => el.classList.remove('hot'));
+    el.addEventListener('drop', e => {
+      e.preventDefault(); el.classList.remove('hot');
+      const files = Array.from(e.dataTransfer.files || []);
+      if (!files.length) return;
+      if (id === 'dzAtc') handleAtcFile(files[0]); else handleSrcFiles(files);
+    });
+  });
+
+  $('#btnTemplate').addEventListener('click', () => { downloadText('ATC_FINDINGS_TEMPLATE.csv', atcTemplate(), 'text/csv;charset=utf-8'); toast('Template downloaded', 'ATC_FINDINGS_TEMPLATE.csv', 'ok'); });
+
+  $('#findSearch').addEventListener('input', e => { state.findFilters.q = e.target.value; renderImport(); });
+  $('#findPriority').addEventListener('change', e => { state.findFilters.pri = e.target.value; renderImport(); });
+  $('#findModule').addEventListener('change', e => { state.findFilters.module = e.target.value; renderImport(); });
+
+  $('#impFilters').addEventListener('click', e => {
+    const chip = e.target.closest('.chip');
+    if (!chip) return;
+    if (chip.dataset.sev) state.filters.sev = chip.dataset.sev;
+    if (chip.dataset.ist) state.filters.ist = chip.dataset.ist;
+    renderImpediments();
+  });
+  $('#impModule').addEventListener('change', e => {
+    state.filters.module = e.target.value;
+    state.focusModule = e.target.value === 'all' ? null : e.target.value;
+    renderModules();
+    renderImpediments();
+  });
+
+  document.addEventListener('click', e => {
+    const cyc = e.target.closest('[data-cyc]');
+    if (cyc) {
+      const imp = state.impediments.find(i => i.id === cyc.dataset.cyc);
+      if (!imp) return;
+      if (API_MODE.on) {
+        apiFetch('/api/impediments/' + encodeURIComponent(imp.id) + '/cycle', { method: 'POST' })
+          .then(() => Promise.all([apiFetch('/api/dashboard'), apiFetch('/api/impediments')]))
+          .then(([dash, imps]) => {
+            applyDashboardPayload(dash);
+            state.impediments = imps.map(mapApiImpediment);
+            renderAll();
+            const fresh = state.impediments.find(x => x.id === imp.id);
+            toast('Impediment updated', imp.id + ' · ' + imp.title + ' → ' + ST_LABEL[(fresh || imp).status],
+              (fresh || imp).status === 'resolved' ? 'ok' : 'warn');
+          })
+          .catch(err => toast('Update failed', String(err.message || err), 'err'));
+        return;
+      }
+      const order = ['open', 'mitigating', 'resolved'];
+      imp.status = order[(order.indexOf(imp.status) + 1) % 3];
+      saveState();
+      renderImpediments();
+      renderKpis();
+      renderPipeline();
+      renderReadiness();
+      toast('Impediment updated', imp.id + ' · ' + imp.title + ' → ' + ST_LABEL[imp.status], imp.status === 'resolved' ? 'ok' : 'warn');
+      return;
+    }
+    const mod = e.target.closest('[data-module]');
+    if (mod) { focusModule(mod.dataset.module); return; }
+    const dl = e.target.closest('[data-dl]');
+    if (dl) {
+      const a = state.approvals[dl.dataset.dl];
+      if (a) { downloadText(a.name, a.code || ''); toast('Artifact downloaded', a.name, 'ok'); }
+      return;
+    }
+    const open = e.target.closest('[data-open-file]');
+    if (open) {
+      state.activeId = open.dataset.openFile;
+      state._renderedFile = null;
+      setView('workbench');
+      renderWorkbench();
+      return;
+    }
+  });
+
+  $('#fileRail').addEventListener('click', e => {
+    const b = e.target.closest('[data-file]');
+    if (!b) return;
+    state.activeId = b.dataset.file;
+    state._renderedFile = null;
+    renderWorkbench();
+  });
+  $('#fileSelect').addEventListener('change', e => {
+    state.activeId = e.target.value;
+    state._renderedFile = null;
+    renderWorkbench();
+  });
+
+  $('#legacyCode').addEventListener('input', () => {
+    const f = activeFile();
+    f.ecc = $('#legacyCode').value;
+    f.dirty = true;
+    syncGutter();
+    if (state.runs[f.id]) $('#rightMeta').textContent = 'stale · rerun';
+  });
+  $('#legacyCode').addEventListener('scroll', () => { $('#gutter').scrollTop = $('#legacyCode').scrollTop; });
+
+  $('#btnSimulate').addEventListener('click', simulate);
+  $('#btnApprove').addEventListener('click', approveActive);
+  $('#btnDownload').addEventListener('click', downloadActive);
+  $('#btnCopy').addEventListener('click', async () => {
+    const f = activeFile();
+    const code = (state.runs[f.id] && state.runs[f.id].code) || (state.approvals[f.id] && state.approvals[f.id].code);
+    if (!code) { toast('Nothing to copy', 'Run the simulation first.', 'warn'); return; }
+    try { await navigator.clipboard.writeText(code); toast('Copied to clipboard', 'Remediated ABAP source.', 'ok'); }
+    catch (e) { toast('Clipboard blocked', 'Select the result pane and copy manually.', 'warn'); }
+  });
+
+  $('#btnPkg').addEventListener('click', downloadPackage);
+  $('#btnManifest').addEventListener('click', () => {
+    const m = buildManifest();
+    openModal('Package manifest', `<div class="m-label">manifest.json</div><pre>${esc(JSON.stringify(m, null, 2))}</pre>`, [{
+      label: 'Download manifest', cls: 'primary', fn: () => downloadText('manifest.json', JSON.stringify(m, null, 2), 'application/json')
+    }]);
+  });
+  $('#btnProgressCsv').addEventListener('click', () => { downloadText('S4HANA_PROGRESS_IMPEDIMENT_REPORT.csv', progressReport(), 'text/csv;charset=utf-8'); toast('Progress report exported', 'Module status and open blockers included.', 'ok'); });
+  $('#btnImpCsv').addEventListener('click', () => { downloadText('S4HANA_IMPEDIMENT_REGISTER.csv', impedimentReport(), 'text/csv;charset=utf-8'); toast('Impediment register exported', state.impediments.length + ' blockers.', 'ok'); });
+  $('#btnImpCsvTop').addEventListener('click', () => { downloadText('S4HANA_IMPEDIMENT_REGISTER.csv', impedimentReport(), 'text/csv;charset=utf-8'); toast('Impediment register exported', state.impediments.length + ' blockers.', 'ok'); });
+  $('#btnFindCsv').addEventListener('click', () => { downloadText('S4HANA_ATC_FINDINGS.csv', findingsReport(), 'text/csv;charset=utf-8'); toast('Findings extract exported', state.findings.length + ' findings.', 'ok'); });
+  $('#btnRunbook').addEventListener('click', exportRunbook);
+  $('#btnReset').addEventListener('click', () => confirmModal('Reset this browser session?', 'Imported files, approvals and impediment changes are cleared and the sample dataset is restored.', 'Reset session', () => {
+    try { localStorage.removeItem(STORE_KEY); } catch (e) { /* ignore */ }
+    location.reload ? window.location.reload() : resetApp();
+  }));
+
+  $('#modalClose').addEventListener('click', closeModal);
+  $('#modalDismiss').addEventListener('click', closeModal);
+  $('#modalBack').addEventListener('click', e => { if (e.target === $('#modalBack')) closeModal(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+  document.addEventListener('keydown', e => {
+    const t = e.target.closest('.toggle-mini');
+    if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); t.click(); }
+  });
+}
+
+
+/* ============================================================
+   DATA SOURCE · Spring Boot API when reachable, local sample when not
+   Counts are never hard-coded: they come from /api/dashboard or from
+   the generated dataset, whichever is active.
+   ============================================================ */
+const API_MODE = { on: false, base: '', summary: null, modules: null, error: null };
+
+function apiUrl(path) { return API_MODE.base + path; }
+
+async function apiFetch(path, options) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 3000);
+  try {
+    const res = await fetch(apiUrl(path), Object.assign({ signal: ctrl.signal }, options || {}));
+    if (!res.ok) throw new Error(res.status + ' ' + res.statusText);
+    const type = res.headers.get('content-type') || '';
+    return type.includes('json') ? res.json() : res.text();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function applyDashboardPayload(dash) {
+  API_MODE.summary = dash.summary;
+  API_MODE.modules = dash.modules;
+  API_MODE.on = true;
+  state.dataset = dash.dataset;
+  state.sourceLabel = dash.sourceLabel === 'SAMPLE DATASET' ? 'API · SAMPLE' : dash.sourceLabel;
+}
+
+function mapApiFinding(f) {
+  return {
+    id: f.id, object: f.object, module: f.module, check: f.check, short: f.shortText || f.check,
+    si: f.si, ref: f.ref, pri: f.priority, auto: f.auto, source: f.source || 'API'
+  };
+}
+
+function mapApiImpediment(i) {
+  return {
+    id: i.id, sev: String(i.severity).toLowerCase(), title: i.title, detail: i.detail,
+    module: i.module, owner: i.owner, initials: i.initials,
+    status: String(i.status).toLowerCase(), age: i.age
+  };
+}
+
+function mapApiArtifact(summary, detail) {
+  return {
+    id: summary.id, name: summary.name, object: summary.object, module: summary.module,
+    title: 'API artifact', ecc: detail ? detail.ecc : '', s4: detail ? detail.s4 : null,
+    hours: summary.hours, sample: summary.sample, uploaded: summary.uploaded,
+    notes: detail ? detail.notes.map(n => ({ title: n.title, ref: n.ref, detail: n.detail,
+      type: String(n.type).toLowerCase() === 'review' ? 'review' : 'auto',
+      tags: (n.tags || '').split(',').filter(Boolean) })) : [],
+    findings: [], dirty: false, approved: summary.approved
+  };
+}
+
+async function hydrateFromApi() {
+  if (!/^https?:$/.test(location.protocol)) return false;
+  API_MODE.base = new URLSearchParams(location.search).get('api') || '';
+  try {
+    const [dash, findings, imps, arts] = await Promise.all([
+      apiFetch('/api/dashboard'), apiFetch('/api/findings'), apiFetch('/api/impediments'), apiFetch('/api/artifacts')
+    ]);
+    applyDashboardPayload(dash);
+    state.findings = findings.map(mapApiFinding);
+    state.impediments = imps.map(mapApiImpediment);
+    const details = await Promise.all(arts.map(a => apiFetch('/api/artifacts/' + encodeURIComponent(a.id)).catch(() => null)));
+    state.files = arts.map((a, i) => mapApiArtifact(a, details[i]));
+    state.approvals = {};
+    state.files.filter(f => f.approved).forEach(f => {
+      state.approvals[f.id] = { module: f.module, name: f.name, object: f.object, hours: f.hours,
+        at: new Date().toISOString(), code: f.s4, notes: f.notes };
+    });
+    state.activeId = state.files.length ? state.files[0].id : state.activeId;
+    state._renderedFile = null;
+    API_MODE.error = null;
+    return true;
+  } catch (e) {
+    API_MODE.on = false;
+    API_MODE.error = String(e.message || e);
+    return false;
+  }
+}
+
+function apiMetrics() {
+  const s = API_MODE.summary;
+  const approvedHours = Object.values(state.approvals).reduce((a, b) => a + (b.hours || 0), 0);
+  return {
+    objects: s.objects, ready: s.ready, remediated: s.remediated, blocked: s.blocked,
+    progress: s.inProgress, findings: s.findings, p1: s.p1, p2: s.p2, p3: s.p3,
+    auto: s.auto, autoPct: s.autoPct, hours: s.hours, activeImp: s.activeImpediments,
+    approved: s.approved, approvedHours, completion: s.completion,
+    rows: moduleRows()
+  };
+}
+
+function renderDataSourceNote() {
+  const el = $('#dataState');
+  if (el) el.textContent = API_MODE.on ? 'SPRING BOOT API' : 'OFFLINE · LOCAL SAMPLE';
+  const dot = el && el.previousElementSibling;
+  if (dot) dot.style.background = API_MODE.on ? '#2fd39a' : '#f2b544';
+  $('#dsObjects').textContent = fmt(state.objects.length) + ' objects';
+  $('#dsModules').textContent = fmt(new Set(state.objects.map(o => o.module)).size) + ' modules';
+  $('#dsFindings').textContent = fmt(state.findings.length) + ' ATC findings';
+  $('#dsImps').textContent = fmt(state.impediments.length) + ' impediments';
+  $('#dsFiles').textContent = fmt(state.files.length) + ' workbench files';
+}
+
+/* ---------- boot ---------- */
+function boot() {
+  Object.assign(state, buildSample());
+  loadState();
+  state.activeId = state.files[0].id;
+  populateFilters();
+  wire();
+  $('#snapTime').textContent = stampNow();
+  $('#clockState').textContent = 'WAVE 01 · ' + state.objects.length + ' OBJECTS';
+  renderAll();
+  setView('dashboard');
+  hydrateFromApi().then(() => {
+    if (API_MODE.on) {
+      renderAll();
+      if (activeFile()) { $('#legacyCode').value = activeFile().ecc || ''; syncGutter(); }
+      toast('Connected to the remediation API', 'Figures, findings and artifacts are read from /api/dashboard.', 'ok');
+    } else {
+      renderDataSourceNote();
+    }
+    renderDataSourceNote();
+  });
+  if (activeFile()) { $('#legacyCode').value = activeFile().ecc || ''; syncGutter(); }
+  setTimeout(() => { $('#ringFg').style.transition = 'stroke-dashoffset 1.1s cubic-bezier(.2,.7,.2,1)'; }, 60);
+  const h = (location.hash || '').replace('#', '');
+  if (['dashboard', 'import', 'workbench', 'export'].includes(h)) setView(h);
+}
+
+document.addEventListener('DOMContentLoaded', boot);
+
+</script>
+</body>
+</html>
