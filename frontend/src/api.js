@@ -101,6 +101,19 @@ export const api = {
   aiProposal: (id) => request(`/api/ai/proposals/${id}`).then(json),
   aiDecide: (id, accept) => request(`/api/ai/proposals/${id}/${accept ? 'accept' : 'reject'}`,
     { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).then(json),
+  mcpStatus: () => request('/api/mcp/status').then(json),
+  mcpRefresh: () => request('/api/mcp/refresh', { method: 'POST' }).then(json),
+  uploadSpec: async (files) => {
+    const fd = new FormData();
+    files.forEach((f) => fd.append('files', f));
+    const res = await fetch(apiUrl('/api/generate/spec'), { method: 'POST', body: fd, credentials: FETCH_CREDENTIALS });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.message || body.error || `Upload failed (${res.status})`);
+    return body;
+  },
+  generate: (body) => request('/api/generate', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+  }).then(json),
   transform: (id, source) => request(`/api/artifacts/${id}/transform`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ source: source || null })
   }).then(json),

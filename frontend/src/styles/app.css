@@ -1196,3 +1196,56 @@ textarea.input { resize:vertical; font-family:ui-monospace, SFMono-Regular, Menl
 .ai-sim-tag { font:700 8px/1 var(--sans,system-ui); letter-spacing:.05em; background:color-mix(in srgb, var(--warning,#e76500) 15%, transparent);
   color:var(--warning,#b95100); padding:2px 4px; border-radius:3px; margin-left:5px; }
 @media (max-width: 1100px) { .login { grid-template-columns:1fr; } .login-brand { display:none; } .ai-grid { grid-template-columns:1fr; } }
+
+/* ---------- code generator (MCP grounded) ---------- */
+.mcp-bar { display:flex; align-items:center; gap:10px; padding:10px 12px; margin-bottom:12px; flex-wrap:wrap; }
+.mcp-pill { display:inline-flex; align-items:center; gap:7px; border:1px solid var(--line,#dde3ec);
+  border-radius:999px; padding:4px 10px; font:600 11px/1 var(--sans,system-ui); color:var(--text,#131e29); }
+.mcp-pill i { width:7px; height:7px; border-radius:50%; background:#c2ccd8; }
+.mcp-pill.on i { background:var(--positive,#36a41d); }
+.mcp-pill.off { opacity:.6; }
+.mcp-pill.off i { background:var(--critical,#d20a0a); }
+.mcp-pill b { font-weight:600; color:var(--muted,#5b6b7c); font-size:10px; }
+.gen-grid { display:grid; grid-template-columns:minmax(0,0.85fr) minmax(0,1.15fr); gap:12px; align-items:start; }
+.gen-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.gen-checks { display:flex; flex-wrap:wrap; gap:12px; padding:4px 0; }
+.gen-code { max-height:520px; }
+.gen-mcp { border-top:1px solid var(--line,#dde3ec); }
+.gen-mcp-item { margin-top:8px; font-size:11px; }
+.gen-mcp-item b { font:650 11px/1.3 var(--mono,monospace); color:var(--brand-dark,#0057d2); }
+.gen-mcp-item span { color:var(--muted,#5b6b7c); margin-left:6px; font-size:10px; }
+.gen-mcp-item p { margin:3px 0 0; color:var(--muted,#5b6b7c); line-height:1.45; }
+.gen-lists { display:grid; grid-template-columns:1fr 1fr; gap:14px; border-top:1px solid var(--line,#dde3ec); }
+.warnlist.ok { color:var(--positive,#256f3a); }
+@media (max-width:1100px){ .gen-grid { grid-template-columns:1fr; } .gen-lists { grid-template-columns:1fr; } }
+
+/* ---------- code generator: platform switch + spec upload ---------- */
+.seg{ display:inline-flex; gap:4px; padding:3px; background:var(--surface); border:1px solid var(--line); border-radius:9px; }
+.seg-btn{ display:flex; flex-direction:column; align-items:flex-start; gap:1px; border:0; background:none; cursor:pointer;
+  padding:5px 12px; border-radius:7px; color:var(--text); text-align:left; line-height:1.2; }
+.seg-btn b{ font-size:12.5px; font-weight:650; }
+.seg-btn i{ font-size:10px; font-style:normal; color:var(--muted,#5c6c7c); }
+.seg-btn.on{ background:var(--brand); color:#fff; }
+.seg-btn.on i{ color:rgba(255,255,255,.85); }
+.seg-btn:focus-visible{ outline:2px solid var(--brand-dark); outline-offset:2px; }
+
+.dropzone{ display:flex; flex-direction:column; gap:3px; align-items:center; justify-content:center; text-align:center;
+  border:1.5px dashed var(--line); border-radius:10px; padding:18px 14px; cursor:pointer; background:#f8fafd;
+  transition:border-color .15s ease, background .15s ease; }
+.dropzone:hover{ border-color:var(--brand); background:#f1f7ff; }
+.dropzone b{ font-size:13px; color:var(--text); }
+.dropzone span{ font-size:11px; color:var(--muted,#5c6c7c); }
+
+.spec-chips{ display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.spec-chip{ display:inline-flex; align-items:center; gap:8px; background:var(--surface); border:1px solid var(--line);
+  border-radius:8px; padding:5px 8px; font-size:11.5px; max-width:100%; }
+.spec-chip b{ font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:220px; }
+.spec-chip i{ font-style:normal; color:var(--muted,#5c6c7c); font-size:10.5px; }
+.spec-chip button{ border:0; background:none; cursor:pointer; color:var(--muted,#5c6c7c); font-size:14px; line-height:1; padding:0 2px; }
+.spec-chip button:hover{ color:var(--critical,#d20a0a); }
+
+.spec-text{ display:flex; flex-direction:column; gap:6px; }
+.spec-toggle{ text-align:left; border:0; background:none; cursor:pointer; font-size:11.5px; color:var(--brand-dark);
+  padding:0; font-weight:600; }
+.spec-toggle em{ font-style:normal; font-weight:400; color:var(--muted,#5c6c7c); margin-left:6px; }
+.input.mono{ font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:11.5px; line-height:1.5; }

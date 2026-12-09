@@ -51,6 +51,15 @@ app:
     # Set APP_AUTH_ADMIN_PASSWORD in the environment for anything shared.
     admin-password: ${APP_AUTH_ADMIN_PASSWORD:ChangeMe!2026}
     demo-passwords: ${APP_AUTH_DEMO_PASSWORDS:true}
+  mcp:
+    timeout-seconds: ${MCP_TIMEOUT_SECONDS:20}
+    servers:
+      - name: abap-knowledge
+        url: ${MCP_KNOWLEDGE_URL:http://localhost:8099/mcp}
+        enabled: ${MCP_KNOWLEDGE_ENABLED:false}
+      - name: abap-sap
+        url: ${MCP_SAP_URL:http://localhost:8098/mcp}
+        enabled: ${MCP_SAP_ENABLED:false}
   llm:
     # mock | ollama | lmstudio | vllm | openai | azure | openrouter | groq | mistral
     provider: ${LLM_PROVIDER:mock}

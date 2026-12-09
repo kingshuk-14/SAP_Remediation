@@ -7,7 +7,8 @@ const NAV = [
   { to: '/import', label: 'Data import', icon: <><path d="M8 2v8.2M4.6 6.8 8 10.2l3.4-3.4" /><path d="M2.2 11.6v2.2h11.6v-2.2" /></> },
   { to: '/workbench', label: 'Decisions', icon: <><path d="M5.6 4.2 2.2 8l3.4 3.8M10.4 4.2 13.8 8l-3.4 3.8" /><path d="M9.2 2.6 6.8 13.4" /></> },
   { to: '/transform', label: 'Code transform', icon: <><path d="M4 3.4 2.2 8l1.8 4.6M12 3.4 13.8 8 12 12.6" /><path d="M6.6 8h2.8M10.2 5.9v4.2" /></> },
-  { to: '/ai', label: 'AI remediation', icon: <><path d="M8 2.2l1.5 3.6 3.9.4-2.9 2.6.8 3.9L8 10.8 4.7 12.7l.8-3.9L2.6 6.2l3.9-.4z" /></> },
+  { to: '/ai', label: 'AI review', icon: <><path d="M8 2.2l1.5 3.6 3.9.4-2.9 2.6.8 3.9L8 10.8 4.7 12.7l.8-3.9L2.6 6.2l3.9-.4z" /></> },
+  { to: '/generate', label: 'Code generator', icon: <><path d="M8 1.8 2.4 8 8 14.2 13.6 8z" /><path d="M6.2 8h3.6M8 6.2v3.6" /></> },
   { to: '/audit', label: 'Audit trail', icon: <><path d="M8 2.2a5.8 5.8 0 1 0 0 11.6A5.8 5.8 0 0 0 8 2.2Z" /><path d="M8 5.2V8l2 1.4" /></> },
   { to: '/export', label: 'Delivery', icon: <><path d="M8 10.2V2M4.6 5.4 8 2l3.4 3.4" /><path d="M2.2 11.6v2.2h11.6v-2.2" /></> }
 ];
@@ -33,7 +34,7 @@ export function Rail({ dash, user, onSignOut }) {
       <div className="brand">
         <div className="brand-mark">S4</div>
         <div className="brand-txt">
-          <strong>Remediation</strong>
+          <strong>ABAP Co-Pilot</strong>
           <span>COMMAND CENTER · PHASE 1</span>
         </div>
       </div>
@@ -97,7 +98,7 @@ export function TopBar({ dash }) {
 export function Footer({ dash }) {
   return (
     <footer className="site-foot">
-      <span>S/4HANA ABAP REMEDIATION COMMAND CENTER · PHASE 1</span>
+      <span>ABAP CO-PILOT · S/4HANA MIGRATION · PHASE 1</span>
       <span>SPRING BOOT API · REACT CLIENT · MANUAL IMPORT &amp; EXPORT</span>
       <div className="r">
         <span>{dash ? `DATASET ${dash.dataset}` : 'DATASET —'}</span>

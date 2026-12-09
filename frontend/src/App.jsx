@@ -8,6 +8,7 @@ import DecisionWorkbench from './components/DecisionWorkbench';
 import ExportCenter from './components/ExportCenter';
 import AuditTrail from './components/AuditTrail';
 import CodeTransform from './components/CodeTransform';
+import CodeGenerator from './components/CodeGenerator';
 import AiRemediation from './components/AiRemediation';
 import Login from './components/Login';
 import { ErrorBox, Loading, ToastProvider } from './components/ui';
@@ -57,6 +58,7 @@ export default function App() {
                 <Route path="/import" element={<ImportCenter dash={dash} refresh={refresh} />} />
                 <Route path="/workbench" element={<DecisionWorkbench refresh={refresh} />} />
                 <Route path="/transform" element={<CodeTransform />} />
+                <Route path="/generate" element={<CodeGenerator />} />
                 <Route path="/ai" element={<AiRemediation />} />
                 <Route path="/audit" element={<AuditTrail />} />
                 <Route path="/export" element={<ExportCenter dash={dash} refresh={refresh} />} />

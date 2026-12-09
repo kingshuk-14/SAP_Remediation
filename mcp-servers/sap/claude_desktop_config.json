@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "sap": {
+      "command": "python3",
+      "args": ["/absolute/path/to/sap-mcp/server.py", "--transport", "stdio"],
+      "env": {
+        "SAP_BASE_URL": "https://sap.example.com:44300",
+        "SAP_CLIENT": "100",
+        "SAP_USER": "DEVELOPER",
+        "SAP_PASSWORD": "use-a-secret-store-instead",
+        "SAP_MODE": "adt",
+        "SAP_VERIFY_TLS": "true"
+      }
+    }
+  }
+}
