@@ -1,87 +1,108 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
-import { downloadText, useToast } from './ui';
+import { ErrorBox, downloadText, useToast } from './ui';
 
-const TEMPLATE = `Object,Type,Module,Finding,Priority,Simplification Item / Note,Line
-ZFI_AP_AGING_REPORT,PROG,FI,Direct read of the BSEG line item table,1,Simplification List · FI — BSEG replaced by ACDOCA,142
-ZSD_PRICING_AUDIT,PROG,SD,Direct read of the KONV condition table,1,SAP Note 2267308 — KONV replaced by PRCD_ELEMENTS,58
-ZMM_GOODS_MOVEMENT,PROG,MM,Call of obsolete transaction MB11,2,Simplification List · MM-IM — use MIGO,76
-ZMM_STOCK_OVERVIEW,PROG,MM,Hard-coded material number length of 18 characters,1,Material number field length extension to 40,33
-ZSD_ORDER_CONFIRM,PROG,SD,Access to VBUK / VBUP document status tables,1,Simplification List · SD — status tables removed,91
-ZCC_JOB_MONITOR,CLAS,BASIS,SELECT statement without ORDER BY clause,3,ATC check · SELECT_ORDER,204
-`;
+const ATC_TEMPLATE = [
+  'Object,Object Type,Module,Check ID,Message,Priority,Line,SAP Note,Simplification Item,Quick Fix,Package',
+  'ZSD_PRICING_AUDIT,PROG,SD,DB_OPERATION,"Direct read of KONV (see Note 2220005)",1,42,2220005,SD-Pricing,KONV,/SAPZS/',
+  'ZMM_GOODS_MOVEMENT,PROG,MM,CALL_TRANSACTION,"CALL TRANSACTION MB11 is obsolete",1,118,2845368,MM-IM,,/SAPZM/',
+  'ZFI_AP_AGING,PROG,FI,SELECT_ORDER,"SELECT without ORDER BY on BSEG",3,64,,,'
+].join('\n');
 
-export default function ImportCenter({ dash, refresh }) {
-  const [findings, setFindings] = useState([]);
-  const [q, setQ] = useState('');
-  const [pri, setPri] = useState('all');
-  const [module, setModule] = useState('all');
-  const [imported, setImported] = useState({ atc: null, src: null });
-  const [busy, setBusy] = useState(false);
+const USAGE_TEMPLATE = [
+  'Object,Calls,Last Used,Source',
+  'ZSD_PRICING_AUDIT,4821,2026-11-30,SCMON',
+  'ZMM_GOODS_MOVEMENT,1284,2026-12-02,SCMON',
+  'ZFI_AP_AGING,0,,SUSG'
+].join('\n');
+
+function Dropzone({ id, label, hint, accept, multiple, onFiles, disabled }) {
+  const ref = useRef(null);
+  const [over, setOver] = useState(false);
+  return (
+    <div className={'dropzone' + (over ? ' over' : '') + (disabled ? ' disabled' : '')}
+      onDragOver={(e) => { e.preventDefault(); setOver(true); }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => { e.preventDefault(); setOver(false); if (!disabled && e.dataTransfer.files.length) onFiles(e.dataTransfer.files); }}
+      onClick={() => !disabled && ref.current && ref.current.click()}>
+      <input id={id} ref={ref} type="file" accept={accept} multiple={multiple}
+        onChange={(e) => { if (e.target.files.length) onFiles(e.target.files); e.target.value = ''; }} />
+      <span className="dz-label">{label}</span>
+      <span className="dz-hint">{hint}</span>
+      <span className="btn small ghost">Choose {multiple ? 'files' : 'file'}</span>
+    </div>
+  );
+}
+
+function Result({ result, kind }) {
+  if (!result) return null;
+  const isAtc = kind === 'atc';
+  return (
+    <div className="panel import-result">
+      <div className="panel-head"><div className="t"><h2 className="panel-title">{isAtc ? 'Import delta' : 'Usage import'}</h2>
+        <span className="panel-note">{result.fileName} · {result.actor}</span></div></div>
+      <div className="panel-body">
+        <div className="rgrid">
+          {isAtc ? (
+            <>
+              <div><b>{result.inserted}</b><span>new findings</span></div>
+              <div><b>{result.updated}</b><span>re-seen</span></div>
+              <div><b>{result.reopened}</b><span>reopened</span></div>
+              <div><b>{result.closed}</b><span>closed by absence</span></div>
+              <div><b>{result.markedDoneNotClosed}</b><span>verified but still reported</span></div>
+              <div><b>{result.quickFixAvailable}</b><span>with quick fix</span></div>
+            </>
+          ) : (
+            <>
+              <div><b>{result.matched}</b><span>matched objects</span></div>
+              <div><b>{result.hot}</b><span>hot</span></div>
+              <div><b>{result.warm}</b><span>warm</span></div>
+              <div><b>{result.cold}</b><span>cold</span></div>
+              <div><b>{result.unused}</b><span>unused</span></div>
+              <div><b>{result.unmatched}</b><span>unmatched</span></div>
+            </>
+          )}
+        </div>
+        {result.closedSamples && result.closedSamples.length ? (
+          <div className="rlist"><span className="eyebrow">Closed by absence</span>
+            <ul>{result.closedSamples.map((s) => <li key={s}>{s}</li>)}</ul></div>
+        ) : null}
+        {result.warnings && result.warnings.length ? (
+          <ul className="warnlist">{result.warnings.map((w) => <li key={w}>{w}</li>)}</ul>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+const kindLabel = { ATC: 'ATC', USAGE: 'USAGE' };
+
+export default function ImportCenter() {
+  const [mode, setMode] = useState('initial');
+  const [atcResult, setAtcResult] = useState(null);
+  const [usageResult, setUsageResult] = useState(null);
+  const [sourceResult, setSourceResult] = useState(null);
+  const [batches, setBatches] = useState([]);
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState(null);
   const toast = useToast();
-  const atcInput = useRef(null);
-  const srcInput = useRef(null);
 
-  const load = useCallback(() => {
-    api.findings({ q, pri, module })
-      .then(setFindings)
-      .catch((e) => toast('Could not load findings', e.message, 'err'));
-  }, [q, pri, module, toast]);
+  const loadBatches = () => api.batches().then(setBatches).catch(() => {});
+  useEffect(() => { loadBatches(); }, []);
 
-  useEffect(() => {
-    const t = setTimeout(load, 220);
-    return () => clearTimeout(t);
-  }, [load, dash]);
-
-  const uploadAtc = async (file) => {
-    if (!file) return;
-    setBusy(true);
+  const run = async (label, fn, onDone) => {
+    setBusy(label);
+    setError(null);
     try {
-      const res = await api.importAtc(file);
-      setImported((s) => ({ ...s, atc: res }));
-      toast('ATC export imported', `${res.findings} findings from ${res.name} · ${res.modules} modules detected.`, 'ok');
-      load();
-      refresh();
+      const res = await fn();
+      onDone(res);
+      loadBatches();
+      toast('Import complete', label, 'ok');
     } catch (e) {
-      toast('Could not read ATC file', e.message, 'err');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const uploadSources = async (files) => {
-    if (!files || !files.length) return;
-    setBusy(true);
-    try {
-      const res = await api.importSources(files);
-      setImported((s) => ({ ...s, src: res }));
-      if (res.added) {
-        toast('Source added', `${res.added} file(s) added to the workbench${res.skipped ? ` · ${res.skipped} skipped` : ''}.`, 'ok');
-        refresh();
-      } else {
-        toast('No ABAP sources found', 'Supported formats: .abap, .txt or a .zip abapGit export.', 'warn');
-      }
-    } catch (e) {
+      setError(e.message);
       toast('Import failed', e.message, 'err');
     } finally {
-      setBusy(false);
-    }
-  };
-
-  const resetSample = async () => {
-    setBusy(true);
-    try {
-      await api.resetSample();
-      const d = await refresh();
-      toast('Sample dataset loaded',
-        d ? `${d.summary.objects} objects · ${d.summary.findings} findings · ${d.summary.activeImpediments} open impediments · 3 workbench files.`
-          : 'Sample dataset reloaded.',
-        'ok');
-      load();
-    } catch (e) {
-      toast('Reset failed', e.message, 'err');
-    } finally {
-      setBusy(false);
+      setBusy('');
     }
   };
 
@@ -89,148 +110,81 @@ export default function ImportCenter({ dash, refresh }) {
     <>
       <div className="page-head">
         <div>
-          <div className="docket"><span>IMPORT CENTER</span><span>MANUAL INGEST</span><span>NO SYSTEM CONNECTION</span></div>
-          <h1 className="page-title">Bring in ATC findings <em>and</em> legacy source</h1>
-          <p className="page-sub">Upload the ATC export from your ECC system and the custom code to remediate. Files are parsed by your own server — nothing is sent to SAP, and nothing leaves your network.</p>
-        </div>
-        <div className="page-head-right">
-          <button className="btn ghost" onClick={() => { downloadText('ATC_FINDINGS_TEMPLATE.csv', TEMPLATE); toast('Template downloaded', 'ATC_FINDINGS_TEMPLATE.csv', 'ok'); }}>
-            Download ATC template
-          </button>
-          <button className="btn primary" onClick={resetSample} disabled={busy}>Load sample S/4HANA data</button>
+          <div className="docket"><span>DATA IMPORT</span><span>MANUAL UPLOAD ONLY</span><span>NO SAP CONNECTION</span></div>
+          <h1 className="page-title">Load the real <em>evidence</em></h1>
+          <p className="page-sub">Three exports drive everything: the S/4HANA readiness ATC result, SCMON/SUSG usage counters, and optionally the ABAP sources. Column names are detected automatically.</p>
         </div>
       </div>
 
-      <div className="import-grid">
-        <div
-          className="dropzone" tabIndex={0} role="button"
-          aria-label="Upload ATC findings CSV or Excel"
-          onClick={() => atcInput.current?.click()}
-          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); atcInput.current?.click(); } }}
-          onDragOver={(e) => e.preventDefault()}
-          onDrop={(e) => { e.preventDefault(); uploadAtc(e.dataTransfer.files[0]); }}
-        >
-          <div className="dz-icon">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4"><path d="M3 2h7l3 3v9H3z" /><path d="M6 7h4M6 10h4" /></svg>
-          </div>
-          <div className="dz-title">ATC findings export</div>
-          <div className="dz-sub">Drop a CSV or XLSX file, or browse. Column headers are matched automatically — object, module, check, priority and simplification reference.</div>
-          <div className="schema" aria-hidden="true">
-            <div><b>Object</b> ZFI_AP_AGING</div>
-            <div><b>Module</b> FI</div>
-            <div><b>Finding</b> KONV access</div>
-            <div><b>Priority</b> 1</div>
-            <div><b>SI / Note</b> 2267308</div>
-            <div><b>Line</b> 142</div>
-          </div>
-          <div className="dz-actions">
-            <button className="btn small" onClick={(e) => { e.stopPropagation(); atcInput.current?.click(); }} disabled={busy}>Choose file</button>
-            <span className="dz-hint">CSV · XLSX · up to 10 MB</span>
-            <input ref={atcInput} type="file" accept=".csv,.xlsx,.txt" onChange={(e) => { uploadAtc(e.target.files[0]); e.target.value = ''; }} />
-          </div>
-          <div className="dz-status">
-            {imported.atc
-              ? <span className="file-pill"><b>{imported.atc.name}</b><span>{imported.atc.rows} rows · {imported.atc.findings} findings</span></span>
-              : 'No ATC export loaded in this session.'}
-          </div>
-        </div>
+      {error ? <ErrorBox message={error} /> : null}
 
-        <div
-          className="dropzone" tabIndex={0} role="button"
-          aria-label="Upload legacy ABAP source files"
-          onClick={() => srcInput.current?.click()}
-          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); srcInput.current?.click(); } }}
-          onDragOver={(e) => e.preventDefault()}
-          onDrop={(e) => { e.preventDefault(); uploadSources(e.dataTransfer.files); }}
-        >
-          <div className="dz-icon">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4"><path d="M5.5 4 2 8l3.5 4M10.5 4 14 8l-3.5 4" /><path d="M9 2.5 7 13.5" /></svg>
-          </div>
-          <div className="dz-title">Legacy ECC ABAP source</div>
-          <div className="dz-sub">Drop .abap, .txt, or a .zip abapGit export. Each program is parsed on the server and added to the workbench file rail.</div>
-          <div className="schema" aria-hidden="true">
-            <div><b>Accepted</b> .abap / .txt</div>
-            <div><b>Archive</b> .zip (abapGit)</div>
-            <div><b>Encoding</b> UTF-8</div>
-            <div><b>Limit</b> 10 MB per file</div>
-          </div>
-          <div className="dz-actions">
-            <button className="btn small" onClick={(e) => { e.stopPropagation(); srcInput.current?.click(); }} disabled={busy}>Choose files</button>
-            <span className="dz-hint">Parsed locally, stored in your database</span>
-            <input ref={srcInput} type="file" accept=".abap,.txt,.zip" multiple onChange={(e) => { uploadSources(e.target.files); e.target.value = ''; }} />
-          </div>
-          <div className="dz-status">
-            {imported.src
-              ? <span className="file-pill"><b>{imported.src.added} files added</b><span>{imported.src.skipped} skipped</span></span>
-              : 'No source archive loaded in this session.'}
-          </div>
-        </div>
+      <div className="panel mode-panel">
+        <span className="eyebrow">ATC run type</span>
+        <label className="tick"><input type="radio" checked={mode === 'initial'} onChange={() => setMode('initial')} /> First analysis</label>
+        <label className="tick"><input type="radio" checked={mode === 'recheck'} onChange={() => setMode('recheck')} /> Re-check after remediation</label>
+        <span className="hint" style={{ marginLeft: 'auto' }}>A re-check is what proves closure — anything still reported is reopened or flagged.</span>
       </div>
 
-      <div className="import-summary">
-        <div className="isum"><span>Findings parsed</span><b>{findings.length.toLocaleString()}</b></div>
-        <div className="isum"><span>Objects with findings</span><b>{new Set(findings.map((f) => f.object)).size}</b></div>
-        <div className="isum"><span>Modules detected</span><b>{new Set(findings.map((f) => f.module)).size}</b></div>
-        <div className="isum"><span>Auto-fix candidates</span><b className="g">{findings.filter((f) => f.auto).length} <small>findings</small></b></div>
+      <div className="dz-grid">
+        <Dropzone id="atc" label="ATC / Custom Code Migration export" hint=".xlsx or .csv — needs object + check + message columns"
+          accept=".xlsx,.xlsm,.csv,.txt" disabled={busy === 'ATC'}
+          onFiles={(files) => run('ATC import', () => api.importAtc(files[0], mode), setAtcResult)} />
+        <Dropzone id="usage" label="SCMON / SUSG usage data" hint=".csv or .xlsx — object + call count columns"
+          accept=".xlsx,.xlsm,.csv,.txt" disabled={busy === 'USAGE'}
+          onFiles={(files) => run('Usage import', () => api.importUsage(files[0]), setUsageResult)} />
+        <Dropzone id="src" label="ABAP sources (optional)" hint=".abap / .txt / .zip — for read-only evidence"
+          accept=".abap,.txt,.zip" multiple disabled={busy === 'SOURCE'}
+          onFiles={(files) => run('Source import', () => api.importSources(files), setSourceResult)} />
       </div>
+
+      <div className="tpl-links">
+        <span className="eyebrow">Need the column layout?</span>
+        <button className="btn small ghost" onClick={() => downloadText('atc-findings-template.csv', ATC_TEMPLATE)}>ATC template</button>
+        <button className="btn small ghost" onClick={() => downloadText('usage-template.csv', USAGE_TEMPLATE)}>Usage template</button>
+        {busy ? <span className="hint">Working… {busy}</span> : null}
+      </div>
+
+      <Result result={atcResult} kind="atc" />
+      <Result result={usageResult} kind="usage" />
+
+      {sourceResult ? (
+        <div className="panel import-result">
+          <div className="panel-head"><div className="t"><h2 className="panel-title">Sources</h2>
+            <span className="panel-note">{sourceResult.added} added · {sourceResult.skipped} skipped</span></div></div>
+          {sourceResult.warnings && sourceResult.warnings.length ? (
+            <div className="panel-body"><ul className="warnlist">{sourceResult.warnings.map((w) => <li key={w}>{w}</li>)}</ul></div>
+          ) : null}
+        </div>
+      ) : null}
 
       <section className="panel">
         <div className="panel-head">
-          <div className="t">
-            <h2 className="panel-title">Findings register</h2>
-            <span className="panel-note">{findings.length} MATCHING</span>
-          </div>
-          <div className="panel-actions">
-            <input className="select" type="search" placeholder="Search object or check…" style={{ width: 172, height: 26 }} value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search findings" />
-            <select className="select" value={pri} onChange={(e) => setPri(e.target.value)} aria-label="Filter findings by priority">
-              <option value="all">P · all</option>
-              <option value="1">P1</option>
-              <option value="2">P2</option>
-              <option value="3">P3</option>
-            </select>
-            <select className="select" value={module} onChange={(e) => setModule(e.target.value)} aria-label="Filter findings by module">
-              <option value="all">All modules</option>
-              {(dash?.modules || []).map((m) => <option key={m.code} value={m.code}>{m.code}</option>)}
-            </select>
-          </div>
+          <div className="t"><h2 className="panel-title">Import history</h2>
+            <span className="panel-note">EVERY RUN KEEPS ITS DELTA</span></div>
         </div>
-        <div className="table-wrap" style={{ maxHeight: 430 }}>
-          <table className="tbl tbl-compact tbl-fixed">
+        <div className="panel-body" style={{ padding: 0 }}>
+          <table className="table">
             <thead>
-              <tr>
-                <th style={{ width: '31%' }}>Object</th>
-                <th style={{ width: 52 }}>Module</th>
-                <th>Finding / simplification item</th>
-                <th style={{ width: 42 }} className="center">P</th>
-                <th style={{ width: 72 }}>Source</th>
-              </tr>
+              <tr><th>When</th><th>Type</th><th>File</th><th>By</th><th>Rows</th><th>New</th><th>Re-seen</th><th>Closed</th><th>Contradicted</th></tr>
             </thead>
             <tbody>
-              {findings.length === 0 && (
-                <tr><td colSpan={5}><div className="empty" style={{ padding: 24 }}><b>No findings match</b><span>Adjust the search or filters.</span></div></td></tr>
-              )}
-              {findings.slice(0, 120).map((f) => (
-                <tr key={f.id}>
-                  <td className="obj" title={f.object}>{f.object}</td>
-                  <td><span className="mono" style={{ color: 'var(--muted)', fontSize: 9.5 }}>{f.module}</span></td>
-                  <td>
-                    <div style={{ color: 'var(--text)', fontSize: 11.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.check}</div>
-                    <div className="sub" style={{ color: 'var(--dim)', fontSize: 10, marginTop: 2 }} title={f.si}>
-                      {f.si} <span style={{ color: 'var(--line-2)' }}>·</span> <span style={{ color: 'var(--muted)' }}>{f.ref}</span>
-                    </div>
-                  </td>
-                  <td className="center"><span className={'sev ' + (f.priority === 1 ? 'critical' : f.priority === 2 ? 'high' : 'medium')}>P{f.priority}</span></td>
-                  <td><span className="mono" style={{ fontSize: 9, color: 'var(--dim)', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={f.source}>{f.source}</span></td>
+              {batches.length === 0 ? <tr><td colSpan={9} className="empty">No imports yet.</td></tr> : null}
+              {batches.map((b) => (
+                <tr key={b.id}>
+                  <td>{new Date(b.at).toLocaleString()}</td>
+                  <td><span className={'kind k-' + b.kind.toLowerCase()}>{kindLabel[b.kind] || b.kind}</span></td>
+                  <td className="mono">{b.fileName}</td>
+                  <td>{b.actor}</td>
+                  <td>{b.rows}</td>
+                  <td>{b.inserted}</td>
+                  <td>{b.updated}</td>
+                  <td>{b.closed}</td>
+                  <td className={b.markedDoneNotClosed > 0 ? 'bad-num' : ''}>{b.markedDoneNotClosed}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        {findings.length > 120 && (
-          <div style={{ padding: '9px 16px', borderTop: '1px solid var(--line)', font: '400 9.5px var(--mono)', color: 'var(--dim)' }}>
-            SHOWING 120 OF {findings.length} — NARROW THE FILTER TO SEE MORE
-          </div>
-        )}
       </section>
     </>
   );

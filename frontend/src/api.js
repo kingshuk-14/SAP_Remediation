@@ -1,5 +1,9 @@
 const API_BASE = (import.meta.env.VITE_API_BASE || '').replace(/\/+$/, '');
 const apiUrl = (path) => `${API_BASE}${path}`;
+const ACTOR_KEY = 's4cc.actor';
+
+export const getActor = () => localStorage.getItem(ACTOR_KEY) || 'S. Iyer';
+export const setActor = (name) => localStorage.setItem(ACTOR_KEY, name.trim() || 'S. Iyer');
 
 const request = async (url, init) => {
   let lastError = null;
@@ -7,7 +11,8 @@ const request = async (url, init) => {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 15000);
     try {
-      return await fetch(apiUrl(url), { ...(init || {}), signal: controller.signal });
+      const headers = { 'X-Actor': getActor(), ...((init && init.headers) || {}) };
+      return await fetch(apiUrl(url), { ...(init || {}), headers, signal: controller.signal });
     } catch (e) {
       lastError = e;
       if (attempt < 2) await new Promise((r) => setTimeout(r, 300 * (attempt + 1)));
@@ -40,38 +45,50 @@ const qs = (params) => {
   return entries.length ? '?' + new URLSearchParams(entries).toString() : '';
 };
 
+const put = (url, body) => request(url, {
+  method: 'PUT',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(body)
+}).then(json);
+
 export const api = {
   dashboard: () => request('/api/dashboard').then(json),
   meta: () => request('/api/meta').then(json),
+  scope: () => request('/api/scope').then(json),
   findings: (params) => request('/api/findings' + qs(params)).then(json),
+  finding: (id) => request(`/api/findings/${id}`).then(json),
+  setDecision: (id, decision, deletionTransport, note) =>
+    put(`/api/findings/${id}/decision`, { decision, deletionTransport, note }),
+  setOwner: (id, owner, note) => put(`/api/findings/${id}/owner`, { owner, note }),
+  setVerification: (id, status, evidence) => put(`/api/findings/${id}/verification`, { status, evidence }),
   impediments: (params) => request('/api/impediments' + qs(params)).then(json),
   cycleImpediment: (id) => request(`/api/impediments/${id}/cycle`, { method: 'POST' }).then(json),
   artifacts: () => request('/api/artifacts').then(json),
   artifact: (id) => request(`/api/artifacts/${id}`).then(json),
-  saveSource: (id, source) =>
-    request(`/api/artifacts/${id}/source`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ source })
-    }).then(json),
-  remediate: (id, source) =>
-    request(`/api/artifacts/${id}/remediate`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ source })
-    }).then(json),
   approve: (id) => request(`/api/artifacts/${id}/approve`, { method: 'POST' }).then(json),
   unapprove: (id) => request(`/api/artifacts/${id}/approve`, { method: 'DELETE' }).then(json),
-  importAtc: (file) => {
+  batches: () => request('/api/import/batches').then(json),
+  audit: (params) => request('/api/audit' + qs(params)).then(json),
+  importAtc: (file, mode) => {
     const fd = new FormData();
     fd.append('file', file);
-    return request('/api/import/atc', { method: 'POST', body: fd }).then(json);
+    return request('/api/import/atc' + qs({ mode }), { method: 'POST', body: fd }).then(json);
+  },
+  importUsage: (file) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    return request('/api/import/usage', { method: 'POST', body: fd }).then(json);
   },
   importSources: (files) => {
     const fd = new FormData();
     Array.from(files).forEach((f) => fd.append('files', f));
     return request('/api/import/source', { method: 'POST', body: fd }).then(json);
   },
+  transform: (id, source) => request(`/api/artifacts/${id}/transform`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ source: source || null })
+  }).then(json),
+  lastTransform: (id) => request(`/api/artifacts/${id}/transform`).then(json),
+  transformBatch: () => request('/api/remediation/batch', { method: 'POST' }).then(json),
   resetSample: () => request('/api/sample/reset', { method: 'POST' }).then(json),
   manifest: () => request('/api/export/manifest').then(json)
 };
@@ -82,5 +99,7 @@ export const links = {
   impediments: apiUrl('/api/export/impediments.csv'),
   findings: apiUrl('/api/export/findings.csv'),
   runbook: apiUrl('/api/export/runbook.md'),
-  artifactDownload: (id) => apiUrl(`/api/artifacts/${id}/download`)
+  transformPackage: apiUrl('/api/remediation/package'),
+  artifactDownload: (id) => apiUrl(`/api/artifacts/${id}/download`),
+  transformDownload: (id) => apiUrl(`/api/artifacts/${id}/transform/download`)
 };

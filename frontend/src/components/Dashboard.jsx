@@ -1,41 +1,37 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, links } from '../api';
 import { Loading, useToast } from './ui';
-import { Donut, StackedColumns, SERIES } from './charts';
+import { AnimatedNumber, FluidArea, FluidBars, FluidDonut, FluidGauge } from './fluidcharts';
 
 const SEV_LABEL = { CRITICAL: 'Critical', HIGH: 'High', MEDIUM: 'Medium' };
 const ST_LABEL = { OPEN: 'Open', MITIGATING: 'Mitigating', RESOLVED: 'Resolved' };
-
-function Gauge({ pct, label, size = 132 }) {
-  const r = size / 2 - 11;
-  const c = 2 * Math.PI * r;
-  return (
-    <div className="ring" style={{ width: size, height: size, flex: `0 0 ${size}px` }}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
-        <circle className="gauge-track" cx={size / 2} cy={size / 2} r={r} strokeWidth="11" />
-        <circle className="gauge-val" cx={size / 2} cy={size / 2} r={r} strokeWidth="11"
-          strokeDasharray={c} strokeDashoffset={c - (Math.min(100, Math.max(0, pct)) / 100) * c} />
-      </svg>
-      <div className="ring-mid">
-        <b>{Math.round(pct)}%</b>
-        <span>{label}</span>
-      </div>
-    </div>
-  );
-}
+const DECISION_COLORS = {
+  FIX: '#0070f2',
+  RETIRE: '#e76500',
+  REPLACE: '#7a4ddb',
+  KEEP: '#8fa3b8',
+  UNDECIDED: '#c7d2e0'
+};
+const STATUS_SERIES = [
+  { key: 'ready', label: 'Ready', color: '#0070f2' },
+  { key: 'remediated', label: 'Remediated', color: '#36a41d' },
+  { key: 'inProgress', label: 'In progress', color: '#e76500' },
+  { key: 'blocked', label: 'Blocked', color: '#d20a0a' },
+  { key: 'idle', label: 'Not started', color: '#c7d2e0' }
+];
 
 function Kpi({ label, value, unit, sub, tag, tone, children }) {
   return (
-    <article className="kpi">
-      <div className="kpi-top">
-        <div className="kpi-lab">{label}</div>
-        {tag ? <span className="kpi-tag">{tag}</span> : null}
+    <article className="ex-kpi">
+      <div className="ex-kpi-top">
+        <span className="ex-kpi-lab">{label}</span>
+        {tag ? <span className="ex-kpi-tag">{tag}</span> : null}
       </div>
-      <div className="kpi-val">
-        <b style={tone ? { color: tone } : undefined}>{value}</b>
+      <div className="ex-kpi-val">
+        <b style={tone ? { color: tone } : undefined}><AnimatedNumber value={value} /></b>
         {unit ? <small>{unit}</small> : null}
       </div>
-      <div className="kpi-sub">{sub}</div>
+      <div className="ex-kpi-sub">{sub}</div>
       {children}
     </article>
   );
@@ -45,40 +41,63 @@ export default function Dashboard({ dash, refresh }) {
   const [imps, setImps] = useState([]);
   const [sev, setSev] = useState('all');
   const [st, setSt] = useState('all');
-  const [mod, setMod] = useState('all');
-  const [focus, setFocus] = useState(null);
+  const [active, setActive] = useState(null);
+  const [scope, setScope] = useState(null);
+  const [live, setLive] = useState(false);
   const toast = useToast();
 
   const loadImps = useCallback(() => {
-    api.impediments({ severity: sev, status: st, module: mod })
+    api.impediments({ severity: sev, status: st, module: active || 'all' })
       .then(setImps)
       .catch((e) => toast('Could not load impediments', e.message, 'err'));
-  }, [sev, st, mod, toast]);
+  }, [sev, st, active, toast]);
 
   useEffect(() => { loadImps(); }, [loadImps, dash]);
+  useEffect(() => { api.scope().then(setScope).catch(() => {}); }, [dash]);
+
+  useEffect(() => {
+    if (!live) return undefined;
+    const id = setInterval(() => refresh(), 20000);
+    return () => clearInterval(id);
+  }, [live, refresh]);
 
   if (!dash) return <Loading />;
+
   const s = dash.summary;
-
-  const cycle = (id, title) => {
-    api.cycleImpediment(id)
-      .then((updated) => {
-        toast('Impediment updated', `${id} · ${title} → ${ST_LABEL[updated.status]}`, updated.status === 'RESOLVED' ? 'ok' : 'warn');
-        loadImps();
-        refresh();
-      })
-      .catch((e) => toast('Update failed', e.message, 'err'));
-  };
-
-  const maxModuleTotal = Math.max(1, ...dash.modules.map((m) => m.total));
-  const shownImps = focus ? imps.filter((i) => i.module === focus) : imps;
-  const active = shownImps.filter((i) => i.status !== 'RESOLVED').length;
-
-  const byModule = dash.findingsByModule || dash.modules.map((m) => ({
-    code: m.code, name: m.name, total: 0, p1: 0, p2: 0, p3: 0, auto: 0
+  const modules = dash.modules || [];
+  const byModule = dash.findingsByModule || modules.map((m) => ({
+    code: m.code, name: m.name, total: m.total, p1: 0, p2: 0, p3: 0, auto: 0
   }));
+  const selected = active ? modules.find((m) => m.code === active) : null;
 
-  const autoPctOf = (m) => (m.total ? Math.round((m.auto / m.total) * 100) : 0);
+  const decisionSegments = useMemo(() => {
+    if (!scope) return [];
+    return [
+      { key: 'FIX', label: 'Fix in place', value: scope.fix, color: DECISION_COLORS.FIX },
+      { key: 'RETIRE', label: 'Retire', value: scope.retire, color: DECISION_COLORS.RETIRE },
+      { key: 'REPLACE', label: 'Replace', value: scope.replace, color: DECISION_COLORS.REPLACE },
+      { key: 'KEEP', label: 'Keep', value: scope.keep, color: DECISION_COLORS.KEEP },
+      { key: 'UNDECIDED', label: 'Undecided', value: scope.undecided, color: DECISION_COLORS.UNDECIDED }
+    ].filter((d) => d.value > 0);
+  }, [scope]);
+
+  const moduleSegments = byModule
+    .filter((m) => m.total > 0)
+    .map((m) => ({
+      key: m.code,
+      label: `${m.code} · ${m.name}`,
+      value: m.total,
+      color: (modules.find((x) => x.code === m.code) || {}).color || '#0070f2'
+    }));
+
+  const pick = (code) => setActive((prev) => (prev === code ? null : code));
+
+  const shownImps = imps.filter((i) => (active ? i.module === active : true));
+  const activeImps = shownImps.filter((i) => i.status !== 'RESOLVED').length;
+
+  const kpiScope = selected
+    ? { objects: selected.total, ready: selected.ready, remediated: selected.remediated, blocked: selected.blocked, hours: Math.round(s.hours * (selected.total / Math.max(1, s.objects))) }
+    : { objects: s.objects, ready: s.ready, remediated: s.remediated, blocked: s.blocked, hours: s.hours };
 
   return (
     <>
@@ -91,203 +110,157 @@ export default function Dashboard({ dash, refresh }) {
           </div>
           <h1 className="page-title">Custom code remediation <em>control</em></h1>
           <p className="page-sub">
-            ECC to S/4HANA RISE conversion. Scope, ATC findings, remediation progress and blockers for the
-            {` ${s.objects} `} custom objects in this wave.
+            {s.objects} custom objects, {s.findings} ATC findings, {s.hours} h estimated.
+            Click any chart segment or module code to filter the whole page.
           </p>
         </div>
         <div className="page-head-right">
+          <button className={'ex-live' + (live ? ' on' : '')} onClick={() => setLive((v) => !v)}
+            aria-pressed={live} title="Refresh every 20 seconds">
+            <i /> {live ? 'Live' : 'Live off'}
+          </button>
           <a className="btn ghost" href={links.progress}>Progress report</a>
-          <button className="btn primary" onClick={() => { refresh(); toast('Dashboard refreshed', 'Metrics recomputed from the server.', 'ok'); }}>
+          <button className="btn primary" onClick={() => { refresh(); api.scope().then(setScope).catch(() => {}); toast('Dashboard refreshed', 'Metrics recomputed from the server.', 'ok'); }}>
             Refresh
           </button>
         </div>
       </div>
 
-      <div className="pipeline" aria-label="Migration pipeline">
+      {active ? (
+        <div className="ex-chiprow">
+          <span className="ex-chip">
+            Filtered to <b>{active}</b> · {selected && selected.name}
+            <button onClick={() => setActive(null)} aria-label="Clear filter">✕</button>
+          </span>
+          <span className="ex-chip-ghost">{activeImps} active impediments in this module</span>
+        </div>
+      ) : null}
+
+      <div className="ex-flow" aria-label="Migration pipeline">
         {dash.pipeline.map((stage, i) => (
-          <div key={stage.label} className={'pipe-cell' + (i === 5 && stage.value ? ' done' : i === 4 ? ' warn' : '')}>
-            <span className="n">{String(i + 1).padStart(2, '0')}</span>
-            <div className="pipe-lab">{stage.label}</div>
-            <div className="pipe-val"><b>{stage.value.toLocaleString()}</b><span>{stage.unit}</span></div>
-            <div className="pipe-bar"><i style={{ width: `${Math.min(100, Math.max(0, stage.pct))}%` }} /></div>
+          <div key={stage.label} className="ex-flow-cell">
+            <span className="ex-flow-n">{String(i + 1).padStart(2, '0')}</span>
+            <span className="ex-flow-lab">{stage.label}</span>
+            <span className="ex-flow-val"><b><AnimatedNumber value={stage.value} /></b>{stage.unit}</span>
+            <span className="ex-flow-track"><i style={{ width: `${Math.min(100, Math.max(0, stage.pct))}%` }} /></span>
           </div>
         ))}
       </div>
 
-      <div className="kpis">
-        <Kpi label="Custom objects" tag="Scope" value={s.objects.toLocaleString()} unit="OBJ"
-          sub={<><b>{s.completion}%</b> complete across <b>{dash.modules.length}</b> modules</>}>
-          <div className="mini-seg">
-            <i style={{ width: `${(s.ready / Math.max(1, s.objects)) * 100}%`, background: '#0070f2' }} />
-            <i style={{ width: `${(s.remediated / Math.max(1, s.objects)) * 100}%`, background: '#36a41d' }} />
-            <i style={{ width: `${(s.inProgress / Math.max(1, s.objects)) * 100}%`, background: '#e76500' }} />
-            <i style={{ width: `${(s.blocked / Math.max(1, s.objects)) * 100}%`, background: '#d20a0a' }} />
-          </div>
+      <div className="ex-kpis">
+        <Kpi label="Custom objects" tag={active || 'Scope'} value={kpiScope.objects} unit="OBJ"
+          sub={<><b>{s.completion}%</b> complete · {modules.length} modules</>}>
+          <span className="ex-mini"><i style={{ width: `${Math.min(100, s.completion)}%` }} /></span>
         </Kpi>
-
-        <Kpi label="ATC findings" tag="Priority" value={s.findings.toLocaleString()} unit="TOTAL"
-          sub={<><b>{s.p1}</b> priority 1 · <b>{s.p2}</b> priority 2</>}>
-          <div className="pri-chips">
-            <div className="pri-chip p1"><span>P1</span><b>{s.p1}</b></div>
-            <div className="pri-chip p2"><span>P2</span><b>{s.p2}</b></div>
-            <div className="pri-chip p3"><span>P3</span><b>{s.p3}</b></div>
-          </div>
-        </Kpi>
-
-        <Kpi label="Auto-remediated" tag="Rule pack" value={s.autoPct} unit="%" tone="var(--positive)"
-          sub={<><b>{s.auto}</b> of {s.findings} findings covered by rules</>}>
-          <div className="mini-seg" style={{ marginTop: 16 }}>
-            <i style={{ width: `${s.autoPct}%`, background: '#36a41d' }} />
-          </div>
-        </Kpi>
-
-        <Kpi label="Effort saved" tag="Estimate" value={s.hours.toLocaleString()} unit="H"
-          sub={<>At <b>2.4 h</b> per auto-fixed finding</>}>
-          <div className="mini-bars">
-            {dash.modules.map((m) => (
-              <i key={m.code} className={m.pct > 55 ? 'hot' : ''}
-                style={{ height: `${Math.max(12, (m.total / maxModuleTotal) * 100)}%` }}
-                title={`${m.code}: ${m.total} objects`} />
-            ))}
-          </div>
-        </Kpi>
-
-        <Kpi label="Ready for export" tag="Queue" value={s.ready.toLocaleString()} unit="OBJ"
-          sub={<><b>{s.approved}</b> approved · {dash.readiness.scopePct}% of scope</>}>
-          <div className="mini-seg" style={{ marginTop: 16 }}>
-            <i style={{ width: `${dash.readiness.scopePct}%`, background: '#0070f2' }} />
-          </div>
-        </Kpi>
-
-        <Kpi label="Active impediments" tag="Risk" value={s.activeImpediments} unit="OPEN"
-          tone={s.activeImpediments ? 'var(--critical)' : undefined}
-          sub={<><b>{s.critical}</b> critical · <b>{s.high}</b> high · <b>{s.medium}</b> medium</>}>
-          <div className="kpi-dots">
-            {Array.from({ length: Math.min(s.critical, 12) }).map((_, i) => (
-              <span key={'c' + i} className="sev-dot" style={{ background: '#d20a0a' }} />
-            ))}
-            {Array.from({ length: Math.min(s.high, 12) }).map((_, i) => (
-              <span key={'h' + i} className="sev-dot" style={{ background: '#e76500' }} />
-            ))}
-            {Array.from({ length: Math.min(s.medium, 12) }).map((_, i) => (
-              <span key={'m' + i} className="sev-dot" style={{ background: '#0070f2' }} />
-            ))}
-          </div>
-        </Kpi>
+        <Kpi label="ATC findings" tag="Evidence" value={s.findings} unit="FIND"
+          sub={<><b>{s.p1}</b> P1 · <b>{s.p2}</b> P2 · <b>{s.p3}</b> P3</>} />
+        <Kpi label="Ready for export" tag="Approved" value={kpiScope.ready} unit="OBJ" tone="var(--brand-dark)"
+          sub={<>of {kpiScope.objects} in scope</>} />
+        <Kpi label="Remediated" value={kpiScope.remediated} unit="OBJ" tone="var(--positive)"
+          sub={<><b>{s.autoPct}%</b> automated by rule pack</>} />
+        <Kpi label="Blocked" value={kpiScope.blocked} unit="OBJ" tone="var(--critical)"
+          sub={<><b>{s.activeImpediments}</b> active impediments</>} />
+        <Kpi label="Effort" value={kpiScope.hours} unit="HRS" sub={<>across {modules.length} modules</>} />
       </div>
 
-      <div className="dash-grid" style={{ gridTemplateColumns: 'minmax(0, 1.65fr) minmax(300px, 1fr)' }}>
-        <section className="panel chart-card">
-          <div className="panel-head">
-            <div className="t">
-              <h2 className="panel-title">ATC findings by module</h2>
-              <span className="panel-note">Split by priority</span>
-            </div>
-            <div className="panel-actions">
-              <div className="chart-legend">
-                {SERIES.priority.map((x) => (
-                  <span key={x.key}><i style={{ background: x.color }} />{x.label}</span>
-                ))}
-              </div>
-            </div>
-          </div>
-          <div className="chart-body">
-            <StackedColumns data={byModule} series={SERIES.priority.map((x, i) => ({ ...x, top: i === 0 }))} />
+      <div className="ex-grid ex-2">
+        <section className="ex-card">
+          <header className="ex-head">
+            <h2 className="ex-title">Readiness composition by module</h2>
+            <span className="ex-note">Hover to inspect · click to filter</span>
+          </header>
+          <div className="ex-body">
+            <FluidArea rows={modules} series={STATUS_SERIES} activeCode={active} onPick={pick} height={290} />
           </div>
         </section>
 
-        <section className="panel chart-card">
-          <div className="panel-head">
-            <div className="t">
-              <h2 className="panel-title">Priority mix</h2>
-              <span className="panel-note">Findings</span>
-            </div>
+        <section className="ex-card">
+          <header className="ex-head">
+            <h2 className="ex-title">Findings share</h2>
+            <span className="ex-note">CLICK A MODULE</span>
+          </header>
+          <div className="ex-body">
+            <FluidDonut segments={moduleSegments} centreLabel="FINDINGS"
+              activeKey={active} onPick={pick} size={200} />
           </div>
-          <div className="chart-body">
-            <Donut
-              total={s.findings}
-              centreLabel="Findings"
-              segments={[
-                { label: 'Priority 1', value: s.p1, color: '#d20a0a' },
-                { label: 'Priority 2', value: s.p2, color: '#e76500' },
-                { label: 'Priority 3', value: s.p3, color: '#0070f2' }
+        </section>
+      </div>
+
+      <div className="ex-grid ex-2b">
+        <section className="ex-card">
+          <header className="ex-head">
+            <h2 className="ex-title">Findings by priority</h2>
+            <span className="ex-note">PER MODULE</span>
+          </header>
+          <div className="ex-body">
+            <FluidBars rows={byModule}
+              series={[
+                { key: 'p1', label: 'P1 critical', color: '#d20a0a' },
+                { key: 'p2', label: 'P2 high', color: '#e76500' },
+                { key: 'p3', label: 'P3 medium', color: '#0070f2' }
               ]}
-            />
-            <div className="chart-stats">
-              <div className="chart-stat"><span>Auto-fixable</span><b className="g">{s.auto}</b></div>
-              <div className="chart-stat"><span>Manual review</span><b className="c">{s.findings - s.auto}</b></div>
-            </div>
+              activeCode={active} onPick={pick} height={240} />
+          </div>
+        </section>
+
+        <section className="ex-card">
+          <header className="ex-head">
+            <h2 className="ex-title">Delivery readiness</h2>
+          </header>
+          <div className="ex-body ex-gauge-wrap">
+            <FluidGauge pct={dash.readiness.scopePct} label="IN SCOPE READY"
+              sub={`${dash.readiness.approved} approved · ${dash.readiness.review} in review · ${dash.readiness.hours} h`} />
+          </div>
+        </section>
+
+        <section className="ex-card">
+          <header className="ex-head">
+            <h2 className="ex-title">Decision mix</h2>
+            <span className="ex-note">{scope ? `${scope.total} FINDINGS` : 'LOADING'}</span>
+          </header>
+          <div className="ex-body">
+            {decisionSegments.length ? (
+              <div className="ex-mix">
+                {decisionSegments.map((d) => {
+                  const tot = decisionSegments.reduce((a, x) => a + x.value, 0) || 1;
+                  return (
+                    <div key={d.key} className="ex-mix-row">
+                      <span className="ex-mix-lab">{d.label}</span>
+                      <span className="ex-mix-track">
+                        <i style={{ width: `${(d.value / tot) * 100}%`, background: d.color }} />
+                      </span>
+                      <b>{d.value}</b>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : <p className="ex-empty">No decision data yet.</p>}
           </div>
         </section>
       </div>
 
-      <div className="dash-grid">
-        <section className="panel">
-          <div className="panel-head">
-            <div className="t">
-              <h2 className="panel-title">Module progress</h2>
-              <span className="panel-note">{dash.modules.length} application areas</span>
-            </div>
-            <div className="panel-actions">
-              <div className="legend">
-                <span><i style={{ background: '#0070f2' }} />Ready</span>
-                <span><i style={{ background: '#36a41d' }} />Remediated</span>
-                <span><i style={{ background: '#e76500' }} />In progress</span>
-                <span><i style={{ background: '#d20a0a' }} />Blocked</span>
-                <span><i style={{ background: '#c7d2e0' }} />Not started</span>
-              </div>
-            </div>
-          </div>
-          <div className="modlist">
-            {dash.modules.map((m) => (
-              <button key={m.code} className={'modrow' + (focus === m.code ? ' on' : '')}
-                aria-pressed={focus === m.code}
-                onClick={() => setFocus(focus === m.code ? null : m.code)}
-                title={`Focus ${m.code}`}>
-                <span className="modcode">{m.code}</span>
-                <span className="modname">{m.name}</span>
-                <span className="modbar" aria-hidden="true">
-                  <i style={{ width: `${(m.ready / Math.max(1, m.total)) * 100}%`, background: '#0070f2' }} />
-                  <i style={{ width: `${(m.remediated / Math.max(1, m.total)) * 100}%`, background: '#36a41d' }} />
-                  <i style={{ width: `${(m.inProgress / Math.max(1, m.total)) * 100}%`, background: '#e76500' }} />
-                  <i style={{ width: `${(m.blocked / Math.max(1, m.total)) * 100}%`, background: '#d20a0a' }} />
-                  <i style={{ width: `${(m.idle / Math.max(1, m.total)) * 100}%`, background: '#c7d2e0' }} />
-                </span>
-                <span className="modpct">{Math.round(m.pct)}%</span>
-                <span className="modtot">{m.total}</span>
-              </button>
-            ))}
-          </div>
-          <div className="panel-head" style={{ minHeight: 38, padding: '8px 18px', borderTop: '1px solid var(--line)' }}>
-            <div className="t"><span className="eyebrow">Breakdown</span></div>
-            <div className="panel-actions">
-              <span className="count-lab">{focus ? `${focus} focused · click again to clear` : 'Click a row to focus'}</span>
-            </div>
-          </div>
-          <div className="table-wrap">
-            <table className="tbl tbl-compact">
+      <div className="ex-grid ex-2c">
+        <section className="ex-card">
+          <header className="ex-head">
+            <h2 className="ex-title">Module tracker</h2>
+            <span className="ex-note">CLICK A ROW TO FILTER</span>
+          </header>
+          <div className="ex-tablewrap">
+            <table className="ex-table">
               <thead>
-                <tr>
-                  <th>Module</th><th className="num">Objects</th><th className="num">Ready</th>
-                  <th className="num">Remediated</th><th className="num">In prog.</th><th className="num">Blocked</th>
-                  <th className="num">Not started</th><th>Completion</th>
-                </tr>
+                <tr><th>Module</th><th>Total</th><th>Ready</th><th>Remediated</th><th>Blocked</th><th>Progress</th></tr>
               </thead>
               <tbody>
-                {dash.modules.filter((m) => !focus || m.code === focus).map((m) => (
-                  <tr key={m.code}>
-                    <td><span className="mono" style={{ fontWeight: 600 }}>{m.code}</span></td>
-                    <td className="num">{m.total}</td>
-                    <td className="num" style={{ color: 'var(--brand-dark)' }}>{m.ready}</td>
-                    <td className="num" style={{ color: 'var(--positive)' }}>{m.remediated}</td>
-                    <td className="num" style={{ color: 'var(--warning)' }}>{m.inProgress}</td>
-                    <td className="num" style={{ color: 'var(--critical)' }}>{m.blocked}</td>
-                    <td className="num muted">{m.idle}</td>
+                {modules.map((m) => (
+                  <tr key={m.code} className={active === m.code ? 'on' : ''} onClick={() => pick(m.code)}>
+                    <td><span className="ex-dot" style={{ background: m.color }} /> <b>{m.code}</b> <span className="ex-dim">{m.name}</span></td>
+                    <td>{m.total}</td>
+                    <td>{m.ready}</td>
+                    <td>{m.remediated}</td>
+                    <td className={m.blocked ? 'bad-num' : ''}>{m.blocked}</td>
                     <td>
-                      <div className="pct-cell">
-                        <span className="pct-rail"><i style={{ width: `${m.pct}%` }} /></span>
-                        <b>{Math.round(m.pct)}%</b>
-                      </div>
+                      <span className="ex-track2"><i style={{ width: `${Math.min(100, m.pct)}%` }} /></span>
+                      <span className="ex-pct">{Math.round(m.pct)}%</span>
                     </td>
                   </tr>
                 ))}
@@ -296,143 +269,34 @@ export default function Dashboard({ dash, refresh }) {
           </div>
         </section>
 
-        <div className="side-stack">
-          <section className="panel">
-            <div className="panel-head">
-              <div className="t"><h2 className="panel-title">Export readiness</h2></div>
-              <div className="panel-actions"><span className="panel-note">Live</span></div>
-            </div>
-            <div className="panel-body">
-              <div className="ring-wrap">
-                <Gauge pct={dash.readiness.scopePct} label="Scope ready" />
-                <div className="ring-stats">
-                  <div className="rstat"><span>Approved artifacts</span><b className="g">{dash.readiness.approved}</b></div>
-                  <div className="rstat"><span>In review</span><b>{dash.readiness.review}</b></div>
-                  <div className="rstat"><span>Blocked objects</span><b>{dash.readiness.blocked}</b></div>
-                  <div className="rstat"><span>Effort saved</span><b>{dash.readiness.hours} h</b></div>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <section className="panel">
-            <div className="panel-head">
-              <div className="t"><h2 className="panel-title">Top simplification items</h2></div>
-              <div className="panel-actions"><span className="panel-note">By volume</span></div>
-            </div>
-            {dash.topItems.map((t) => (
-              <div className="find-item" key={t.label}>
-                <div className="find-top">
-                  <span className="find-name">{t.label}</span>
-                  <span className="find-count">{t.count}</span>
-                </div>
-                <div className="find-meta">
-                  <span className="find-ref">{t.ref}</span>
-                  <span className={'tag ' + (t.auto ? 'g' : 'a')} style={{ marginLeft: 'auto' }}>
-                    {t.auto ? `${Math.round((t.auto / t.count) * 100)}% auto` : 'manual'}
-                  </span>
-                </div>
-                <div className="find-bar"><i style={{ width: `${t.pct}%` }} /></div>
-              </div>
-            ))}
-          </section>
-
-          <section className="panel">
-            <div className="panel-head">
-              <div className="t"><h2 className="panel-title">Next actions</h2></div>
-              <div className="panel-actions"><span className="panel-note">Prioritised</span></div>
-            </div>
-            <div className="next-list">
-              {dash.nextActions.map((a) => (
-                <a className="next-row" key={a.num}
-                  href={a.act === 'blockers' ? '#impediments' : (a.act === 'import' ? '/import' : a.act === 'workbench' ? '/workbench' : '/export')}>
-                  <span className="next-num">{a.num}</span>
-                  <span className="next-main"><b>{a.title}</b><span>{a.sub}</span></span>
-                  <span className="next-go">›</span>
-                </a>
+        <section className="ex-card">
+          <header className="ex-head">
+            <h2 className="ex-title">Impediments</h2>
+            <div className="ex-seg">
+              {['all', 'CRITICAL', 'HIGH', 'MEDIUM'].map((v) => (
+                <button key={v} className={sev === v ? 'on' : ''} onClick={() => setSev(v)}>
+                  {v === 'all' ? 'All' : SEV_LABEL[v]}
+                </button>
               ))}
             </div>
-          </section>
-        </div>
+          </header>
+          <ul className="ex-imps">
+            {shownImps.length === 0 ? <li className="ex-empty">Nothing matches this filter.</li> : null}
+            {shownImps.slice(0, 6).map((i) => (
+              <li key={i.id} className="ex-imp">
+                <span className={'ex-sev s-' + i.severity.toLowerCase()}>{SEV_LABEL[i.severity]}</span>
+                <div className="ex-imp-body">
+                  <b>{i.title}</b>
+                  <span>{i.module} · {i.owner} · {i.age}d · {i.status}</span>
+                </div>
+                <button className="ex-imp-btn" onClick={() => api.cycleImpediment(i.id)
+                  .then(() => { loadImps(); refresh(); toast('Impediment advanced', `${i.id} → ${ST_LABEL[i.status]}`, 'ok'); })
+                  .catch((e) => toast('Update failed', e.message, 'err'))}>Advance</button>
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
-
-      <section className="panel" id="impediments">
-        <div className="panel-head">
-          <div className="t">
-            <h2 className="panel-title">Impediments and risks</h2>
-            <span className="panel-note">{active} active</span>
-          </div>
-          <div className="panel-actions">
-            <a className="btn ghost small" href={links.impediments}>Export blockers</a>
-          </div>
-        </div>
-        <div className="filterbar">
-          <div className="fgroup">
-            <span className="fl">Severity</span>
-            {['all', 'CRITICAL', 'HIGH', 'MEDIUM'].map((v) => (
-              <button key={v} className={'chip' + (sev === v ? ' on' : '')} onClick={() => setSev(v)}>
-                {v !== 'all' && <span className="sev-dot" style={{ background: v === 'CRITICAL' ? '#d20a0a' : v === 'HIGH' ? '#e76500' : '#0070f2' }} />}
-                {v === 'all' ? 'All' : SEV_LABEL[v]}
-              </button>
-            ))}
-          </div>
-          <div className="fgroup" style={{ marginLeft: 6 }}>
-            <span className="fl">Status</span>
-            {['all', 'OPEN', 'MITIGATING', 'RESOLVED'].map((v) => (
-              <button key={v} className={'chip' + (st === v ? ' on' : '')} onClick={() => setSt(v)}>
-                {v === 'all' ? 'All' : ST_LABEL[v]}
-              </button>
-            ))}
-          </div>
-          <select className="select" value={mod} onChange={(e) => setMod(e.target.value)} aria-label="Filter by module">
-            <option value="all">All modules</option>
-            {dash.modules.map((m) => <option key={m.code} value={m.code}>{m.code} — {m.name}</option>)}
-          </select>
-          <span className="filter-spacer" />
-          <span className="count-lab">{shownImps.length} items · {active} active</span>
-        </div>
-        <div className="table-wrap">
-          <table className="tbl">
-            <thead>
-              <tr>
-                <th style={{ width: 96 }}>Severity</th><th>Impediment</th><th style={{ width: 78 }}>Module</th>
-                <th style={{ width: 168 }}>Owner</th><th style={{ width: 132 }}>Status</th><th style={{ width: 64 }} />
-              </tr>
-            </thead>
-            <tbody>
-              {shownImps.length === 0 && (
-                <tr><td colSpan={6}>
-                  <div className="empty"><b>No blockers match this filter</b><span>Clear the severity, status or module filter.</span></div>
-                </td></tr>
-              )}
-              {shownImps.map((i) => (
-                <tr key={i.id}>
-                  <td><span className={'sev ' + i.severity.toLowerCase()}>{SEV_LABEL[i.severity]}</span></td>
-                  <td>
-                    <div className="imp-title">{i.title}</div>
-                    <div className="imp-detail">{i.detail}</div>
-                    <div className="imp-id" style={{ marginTop: 4 }}>{i.id} · {i.age} days open</div>
-                  </td>
-                  <td><span className="modcode" style={{ display: 'inline-block', padding: '4px 8px' }}>{i.module}</span></td>
-                  <td><span className="owner"><span className="avatar">{i.initials}</span><span>{i.owner}</span></span></td>
-                  <td>
-                    <button className="status-btn" onClick={() => cycle(i.id, i.title)} title="Cycle open → mitigating → resolved">
-                      <span className={'st ' + i.status.toLowerCase()}><i />{ST_LABEL[i.status]}</span>
-                    </button>
-                  </td>
-                  <td className="imp-actions">
-                    <span className={'toggle-mini' + (i.status !== 'RESOLVED' ? ' on' : '')}
-                      role="button" tabIndex={0}
-                      aria-label={`Toggle resolved state for ${i.title}`}
-                      onClick={() => cycle(i.id, i.title)}
-                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cycle(i.id, i.title); } }} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
     </>
   );
 }

@@ -4,7 +4,6 @@ import com.s4cc.domain.Artifact;
 import com.s4cc.dto.ApiDtos;
 import com.s4cc.repo.ArtifactRepository;
 import com.s4cc.service.ArtifactService;
-import com.s4cc.service.RemediationService;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -19,13 +18,10 @@ public class ArtifactController {
 
     private final ArtifactRepository repo;
     private final ArtifactService artifactService;
-    private final RemediationService remediationService;
 
-    public ArtifactController(ArtifactRepository repo, ArtifactService artifactService,
-                             RemediationService remediationService) {
+    public ArtifactController(ArtifactRepository repo, ArtifactService artifactService) {
         this.repo = repo;
         this.artifactService = artifactService;
-        this.remediationService = remediationService;
     }
 
     @GetMapping
@@ -43,14 +39,6 @@ public class ArtifactController {
         String source = body.getOrDefault("source", "");
         if (source.isBlank()) throw new IllegalArgumentException("Source must not be empty");
         return artifactService.updateSource(id, source);
-    }
-
-    @PostMapping("/{id}/remediate")
-    public ApiDtos.RemediationResult remediate(@PathVariable String id,
-                                               @RequestBody(required = false) Map<String, String> body) {
-        Artifact a = repo.findById(id).orElseThrow(() -> new NoSuchElementException("Artifact not found: " + id));
-        String source = body != null && body.get("source") != null ? body.get("source") : a.getEccSource();
-        return remediationService.remediate(a, source);
     }
 
     @PostMapping("/{id}/approve")

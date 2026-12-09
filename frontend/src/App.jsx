@@ -4,8 +4,10 @@ import { api } from './api';
 import { Footer, Rail, TopBar } from './components/Layout';
 import Dashboard from './components/Dashboard';
 import ImportCenter from './components/ImportCenter';
-import Workbench from './components/Workbench';
+import DecisionWorkbench from './components/DecisionWorkbench';
 import ExportCenter from './components/ExportCenter';
+import AuditTrail from './components/AuditTrail';
+import CodeTransform from './components/CodeTransform';
 import { ErrorBox, Loading, ToastProvider } from './components/ui';
 
 export default function App() {
@@ -31,8 +33,10 @@ export default function App() {
               <Routes>
                 <Route path="/" element={<Dashboard dash={dash} refresh={refresh} />} />
                 <Route path="/import" element={<ImportCenter dash={dash} refresh={refresh} />} />
-                <Route path="/workbench" element={<Workbench refresh={refresh} />} />
+                <Route path="/workbench" element={<DecisionWorkbench refresh={refresh} />} />
                 <Route path="/export" element={<ExportCenter dash={dash} refresh={refresh} />} />
+                <Route path="/transform" element={<CodeTransform />} />
+                <Route path="/audit" element={<AuditTrail />} />
               </Routes>
             ) : null}
             <Footer dash={dash} />
