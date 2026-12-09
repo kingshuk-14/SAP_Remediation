@@ -8,6 +8,10 @@ server:
     encoding:
       charset: UTF-8
       force: true
+    session:
+      cookie:
+        same-site: ${SESSION_COOKIE_SAME_SITE:lax}
+        secure: ${SESSION_COOKIE_SECURE:false}
 
 spring:
   application:
@@ -43,3 +47,16 @@ logging:
 app:
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+  auth:
+    # Set APP_AUTH_ADMIN_PASSWORD in the environment for anything shared.
+    admin-password: ${APP_AUTH_ADMIN_PASSWORD:ChangeMe!2026}
+    demo-passwords: ${APP_AUTH_DEMO_PASSWORDS:true}
+  llm:
+    # mock | ollama | lmstudio | vllm | openai | azure | openrouter | groq | mistral
+    provider: ${LLM_PROVIDER:mock}
+    base-url: ${LLM_BASE_URL:http://localhost:11434}
+    model: ${LLM_MODEL:qwen2.5-coder:7b}
+    api-key: ${LLM_API_KEY:}
+    timeout-seconds: ${LLM_TIMEOUT_SECONDS:180}
+    temperature: ${LLM_TEMPERATURE:0.1}
+    max-tokens: ${LLM_MAX_TOKENS:4000}

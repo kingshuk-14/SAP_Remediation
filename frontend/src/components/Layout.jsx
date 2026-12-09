@@ -7,6 +7,7 @@ const NAV = [
   { to: '/import', label: 'Data import', icon: <><path d="M8 2v8.2M4.6 6.8 8 10.2l3.4-3.4" /><path d="M2.2 11.6v2.2h11.6v-2.2" /></> },
   { to: '/workbench', label: 'Decisions', icon: <><path d="M5.6 4.2 2.2 8l3.4 3.8M10.4 4.2 13.8 8l-3.4 3.8" /><path d="M9.2 2.6 6.8 13.4" /></> },
   { to: '/transform', label: 'Code transform', icon: <><path d="M4 3.4 2.2 8l1.8 4.6M12 3.4 13.8 8 12 12.6" /><path d="M6.6 8h2.8M10.2 5.9v4.2" /></> },
+  { to: '/ai', label: 'AI remediation', icon: <><path d="M8 2.2l1.5 3.6 3.9.4-2.9 2.6.8 3.9L8 10.8 4.7 12.7l.8-3.9L2.6 6.2l3.9-.4z" /></> },
   { to: '/audit', label: 'Audit trail', icon: <><path d="M8 2.2a5.8 5.8 0 1 0 0 11.6A5.8 5.8 0 0 0 8 2.2Z" /><path d="M8 5.2V8l2 1.4" /></> },
   { to: '/export', label: 'Delivery', icon: <><path d="M8 10.2V2M4.6 5.4 8 2l3.4 3.4" /><path d="M2.2 11.6v2.2h11.6v-2.2" /></> }
 ];
@@ -24,7 +25,8 @@ function ActorPicker() {
   );
 }
 
-export function Rail({ dash }) {
+export function Rail({ dash, user, onSignOut }) {
+  const name = user ? user.displayName : 'Not signed in';
   const approved = dash ? dash.summary.approved : 0;
   return (
     <aside className="rail">
@@ -36,7 +38,14 @@ export function Rail({ dash }) {
         </div>
       </div>
 
-      <ActorPicker />
+      <div className="actor">
+        <span className="actor-lbl">Signed in</span>
+        <div className="actor-user">
+          <span className="actor-ava">{user ? user.initials : '—'}</span>
+          <span className="actor-nm">{name}<small>{user ? user.role : ''}</small></span>
+          {onSignOut ? <button className="actor-out" onClick={onSignOut} title="Sign out">⏻</button> : null}
+        </div>
+      </div>
 
       <div className="rail-label">Workspace</div>
       <nav className="nav" aria-label="Primary">

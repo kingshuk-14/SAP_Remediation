@@ -1,9 +1,14 @@
 const API_BASE = (import.meta.env.VITE_API_BASE || '').replace(/\/+$/, '');
-const apiUrl = (path) => `${API_BASE}${path}`;
+export const apiUrl = (path) => `${API_BASE}${path}`;
+export const FETCH_CREDENTIALS = API_BASE ? 'include' : 'same-origin';
 const ACTOR_KEY = 's4cc.actor';
 
 export const getActor = () => localStorage.getItem(ACTOR_KEY) || 'S. Iyer';
 export const setActor = (name) => localStorage.setItem(ACTOR_KEY, name.trim() || 'S. Iyer');
+
+const onUnauthorized = () => {
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('s4cc:unauthorized'));
+};
 
 const request = async (url, init) => {
   let lastError = null;
@@ -12,7 +17,9 @@ const request = async (url, init) => {
     const timer = setTimeout(() => controller.abort(), 15000);
     try {
       const headers = { 'X-Actor': getActor(), ...((init && init.headers) || {}) };
-      return await fetch(apiUrl(url), { ...(init || {}), headers, signal: controller.signal });
+      const res = await fetch(apiUrl(url), { ...(init || {}), headers, credentials: FETCH_CREDENTIALS, signal: controller.signal });
+      if (res.status === 401 && !url.startsWith('/api/auth/')) onUnauthorized();
+      return res;
     } catch (e) {
       lastError = e;
       if (attempt < 2) await new Promise((r) => setTimeout(r, 300 * (attempt + 1)));
@@ -84,6 +91,16 @@ export const api = {
     Array.from(files).forEach((f) => fd.append('files', f));
     return request('/api/import/source', { method: 'POST', body: fd }).then(json);
   },
+  authSession: () => request('/api/auth/session').then(json),
+  logout: () => request('/api/auth/logout', { method: 'POST' }).then(json),
+  aiStatus: () => request('/api/ai/status').then(json),
+  aiPropose: (body) => request('/api/ai/propose', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+  }).then(json),
+  aiProposals: (artifactId) => request('/api/ai/proposals' + qs({ artifactId })).then(json),
+  aiProposal: (id) => request(`/api/ai/proposals/${id}`).then(json),
+  aiDecide: (id, accept) => request(`/api/ai/proposals/${id}/${accept ? 'accept' : 'reject'}`,
+    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).then(json),
   transform: (id, source) => request(`/api/artifacts/${id}/transform`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ source: source || null })
   }).then(json),
