@@ -11,10 +11,13 @@ const onUnauthorized = () => {
 };
 
 const request = async (url, init) => {
+  const isLlmCall = url.startsWith('/api/generate') || url.startsWith('/api/ai/propose');
+  const timeoutMs = isLlmCall ? 120000 : 60000;
+  const maxAttempts = isLlmCall ? 1 : 3;
   let lastError = null;
-  for (let attempt = 0; attempt < 3; attempt += 1) {
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 15000);
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const headers = { 'X-Actor': getActor(), ...((init && init.headers) || {}) };
       const res = await fetch(apiUrl(url), { ...(init || {}), headers, credentials: FETCH_CREDENTIALS, signal: controller.signal });
@@ -22,13 +25,13 @@ const request = async (url, init) => {
       return res;
     } catch (e) {
       lastError = e;
-      if (attempt < 2) await new Promise((r) => setTimeout(r, 300 * (attempt + 1)));
+      if (attempt < maxAttempts - 1) await new Promise((r) => setTimeout(r, 300 * (attempt + 1)));
     } finally {
       clearTimeout(timer);
     }
   }
   throw new Error(lastError && lastError.name === 'AbortError'
-    ? 'The API did not answer within 15s — is the Spring Boot service running?'
+    ? `The API did not answer within ${Math.round(timeoutMs / 1000)}s — is the Spring Boot service running?`
     : 'Could not reach the API — is the Spring Boot service running?');
 };
 

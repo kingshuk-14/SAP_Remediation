@@ -44,16 +44,25 @@ public class OpenAiCompatibleClient implements LlmClient {
             messages.addObject().put("role", "system").put("content", request.system());
             messages.addObject().put("role", "user").put("content", request.user());
 
-            HttpRequest.Builder rb = HttpRequest.newBuilder()
-                    .uri(URI.create(chatPath()))
-                    .timeout(Duration.ofSeconds(settings.timeoutSeconds()))
-                    .header("Content-Type", "application/json")
-                    .POST(HttpRequest.BodyPublishers.ofString(mapper.writeValueAsString(body)));
-            if (settings.apiKey() != null && !settings.apiKey().isBlank()) {
-                rb.header("Authorization", "Bearer " + settings.apiKey());
+            String payload = mapper.writeValueAsString(body);
+            HttpResponse<String> res = null;
+            for (int attempt = 0; attempt < 3; attempt++) {
+                HttpRequest.Builder rb = HttpRequest.newBuilder()
+                        .uri(URI.create(chatPath()))
+                        .timeout(Duration.ofSeconds(settings.timeoutSeconds()))
+                        .header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString(payload));
+                if (settings.apiKey() != null && !settings.apiKey().isBlank()) {
+                    rb.header("Authorization", "Bearer " + settings.apiKey());
+                }
+                res = http.send(rb.build(), HttpResponse.BodyHandlers.ofString());
+                if (res.statusCode() != 429 && res.statusCode() != 503) {
+                    break;
+                }
+                if (attempt < 2) {
+                    Thread.sleep(1500L * (attempt + 1));
+                }
             }
-
-            HttpResponse<String> res = http.send(rb.build(), HttpResponse.BodyHandlers.ofString());
             if (res.statusCode() < 200 || res.statusCode() >= 300) {
                 String snippet = res.body() == null ? "" : res.body().substring(0, Math.min(300, res.body().length()));
                 throw new LlmException("Model endpoint returned HTTP " + res.statusCode() + ": " + snippet);
